@@ -79,6 +79,8 @@ android {
     }
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+        // the native libraries (calls, translation) go in compressed: the APK people download is about half as big
+        jniLibs { useLegacyPackaging = true }
     }
     testOptions {
         unitTests {

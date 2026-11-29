@@ -348,20 +348,19 @@ fun MissionsParentCard(child: Child, nav: NavHostController) {
 
 @Composable
 private fun ConfirmRow(childPk: String, m: Mission) {
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(m.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StarRow(m.stars, 12.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(Fmt.ago(m.doneAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    // the title on its own line, whole; the answer under it
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        Text(m.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StarRow(m.stars, 12.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(Fmt.ago(m.doneAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            TextButton(onClick = { Graph.scope.launch { Kids.confirmMission(childPk, m.id, false) } }) { Text(t("Non ancora")) }
+            Button(
+                onClick = { Graph.scope.launch { Kids.confirmMission(childPk, m.id, true) } }, shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF3A2600)),
+            ) { Text(t("Conferma")) }
         }
-        TextButton(onClick = { Graph.scope.launch { Kids.confirmMission(childPk, m.id, false) } }) { Text(t("Non ancora")) }
-        Button(
-            onClick = { Graph.scope.launch { Kids.confirmMission(childPk, m.id, true) } }, shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF3A2600)),
-        ) { Text(t("Conferma")) }
     }
 }
 
