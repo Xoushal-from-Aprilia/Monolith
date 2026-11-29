@@ -6,7 +6,8 @@
    "Una volta al giorno l'app dice allo sviluppatore chi è genitore e chi è bambino nella famiglia, con il nome e l'immagine, per poter aiutare le famiglie; mai messaggi, posizioni o contatti",
    "Gli annunci dello sviluppatore per Monolith Kids sono separati da quelli di Monolith",
    "Se una funzione dà problemi, lo sviluppatore può spegnerla per un po' senza una nuova versione"
-  ]
+  ],
+  "build": 71
  },
  {
   "version": "1.4.0",

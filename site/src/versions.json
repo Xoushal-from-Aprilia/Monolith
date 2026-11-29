@@ -1,5 +1,17 @@
 [
  {
+  "version": "2.9.1",
+  "date": "2026-11-29",
+  "notes": [
+   "Se una funzione dà problemi, lo sviluppatore può spegnerla per un po' senza una nuova versione: chi la apre legge che tornerà presto, e torna da sola",
+   "Una volta al giorno l'app dice allo sviluppatore il nome e l'immagine dell'account, oltre al modello del telefono; in Monolith Kids anche chi è genitore e chi è bambino nella famiglia, per poter aiutare le famiglie. Mai messaggi, posizioni o contatti",
+   "Monolith Kids ha i suoi annunci dello sviluppatore, separati da quelli di Monolith"
+  ],
+  "build": 71,
+  "url": "https://github.com/Xoushal-from-Aprilia/Monolith/releases/download/build-71/Monolith-71.apk",
+  "size": 24168917
+ },
+ {
   "version": "2.9.0",
   "date": "2026-11-28",
   "notes": [
