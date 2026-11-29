@@ -172,7 +172,7 @@ internal fun KidsTab() {
             if (notSet.isNotEmpty()) item {
                 Card {
                     Label("Da configurare")
-                    Text("Hanno installato Monolith Kids ma non hanno ancora scelto genitore o bambino.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Non hanno ancora scelto genitore o bambino, oppure hanno una versione prima della 1.4.1, che non lo dice.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
                     notSet.forEach { (pk, d) -> MemberRow(pk, d, doc, indent = false) { open = pk } }
                 }

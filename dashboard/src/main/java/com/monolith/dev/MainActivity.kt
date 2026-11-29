@@ -367,7 +367,7 @@ internal fun MainScreen(start: Int = 0) {
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                 listOf<Triple<String, ImageVector, Int>>(
-                    Triple("Panoramica", Icons.Rounded.Insights, 0), Triple("Utenti", Icons.Rounded.People, 0),
+                    Triple("Numeri", Icons.Rounded.Insights, 0), Triple("Utenti", Icons.Rounded.People, 0),
                     Triple("Kids", Icons.Rounded.People, 0),
                     Triple("Messaggi", Icons.Rounded.Inbox, unread), Triple("Pubblica", Icons.Rounded.Campaign, 0),
                 ).forEachIndexed { i, (label, icon, badge) ->
@@ -691,7 +691,7 @@ internal fun UserDialog(u: User, onDismiss: () -> Unit) {
                 StatusLine("Telefono", device?.let { it.model + if (it.sdk > 0) " · Android API ${it.sdk}" else "" } ?: "non ancora noto")
                 if (device != null) StatusLine("Codice telefono", device.codes.firstOrNull()?.take(10)?.plus("…") ?: "—")
                 StatusLine("Segnalazioni", reports.size.toString())
-                StatusLine("Verifica", ver?.title?.ifBlank { "Verificato" } ?: "no")
+                if (!isKids) StatusLine("Verifica", ver?.title?.ifBlank { "Verificato" } ?: "no")
                 if (u.bio.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(u.bio, style = MaterialTheme.typography.bodyMedium) }
                 Spacer(Modifier.height(12.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
