@@ -7,7 +7,8 @@
    "Traduci un messaggio, direttamente sul telefono",
    "Il mese del gruppo: messaggi, foto e il giorno più vivo di ogni gruppo",
    "Corretti: mandare una foto chiudeva la chat, e uscire da un gruppo poteva lasciare l'app ferma su uno schermo nero"
-  ]
+  ],
+  "build": 75
  },
  {
   "version": "1.4.1",

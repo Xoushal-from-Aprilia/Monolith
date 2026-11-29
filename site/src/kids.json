@@ -1,5 +1,18 @@
 [
  {
+  "version": "1.5.0",
+  "date": "2026-11-29",
+  "notes": [
+   "Missioni e stelle: il genitore dà una missione, il bambino la segna fatta, il genitore conferma e le stelle si accumulano fino al premio",
+   "Traduci un messaggio, direttamente sul telefono",
+   "Il mese del gruppo: messaggi, foto e il giorno più vivo di ogni gruppo",
+   "Corretti: mandare una foto chiudeva la chat, e uscire da un gruppo poteva lasciare l'app ferma su uno schermo nero"
+  ],
+  "build": 75,
+  "url": "https://github.com/Xoushal-from-Aprilia/Monolith/releases/download/build-75/Monolith-Kids-75.apk",
+  "size": 29744620
+ },
+ {
   "version": "1.4.1",
   "date": "2026-11-29",
   "notes": [
