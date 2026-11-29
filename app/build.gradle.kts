@@ -6,7 +6,7 @@ plugins {
 }
 
 // Monolith Kids has its own version number
-val kidsVersion = "1.4.1"
+val kidsVersion = "1.5.0"
 
 android {
     namespace = "com.monolith.app"
@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "2.9.1"
+        versionName = "2.10.0"
         vectorDrawables { useSupportLibrary = true }
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

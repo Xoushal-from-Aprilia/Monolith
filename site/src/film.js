@@ -282,6 +282,33 @@ export function drawArt(ctx, art, w, h, ink, bg, p, clock) {
       }
       break;
     }
+    case "month": {
+      // a month of days filling up, the liveliest one ringed, and a podium of three
+      const cols = 7, rows = 5, cell = w * 0.11, gx = (w - cols * cell) / 2, gy = h * 0.1;
+      const r = seeded(11);
+      const levels = Array.from({ length: cols * rows }, () => r());
+      let best = 0; levels.forEach((v, i) => { if (v > levels[best]) best = i; });
+      for (let i = 0; i < cols * rows; i++) {
+        const s = stage(p, i * 0.012, i * 0.012 + 0.25);
+        const x = gx + (i % cols) * cell + cell / 2, y = gy + Math.floor(i / cols) * cell + cell / 2;
+        circle(ctx, x, y, cell * 0.36); ctx.fillStyle = rgba(ink, 0.12); ctx.fill();
+        circle(ctx, x, y, Math.max(0.01, cell * 0.36 * levels[i] * s)); ctx.fillStyle = rgba(ink, 0.25 + 0.7 * levels[i]); ctx.fill();
+        if (i === best) {
+          const rr = stage(p, 0.5, 0.7);
+          if (rr > 0) { circle(ctx, x, y, cell * 0.46); ctx.strokeStyle = rgba(ink, 1); ctx.lineWidth = u(4) * rr; ctx.stroke(); }
+        }
+      }
+      const by = gy + rows * cell + h * 0.24, bw = w * 0.16;
+      [[0.7, 1], [1, 0], [0.5, 2]].forEach(([hh, rank], k) => {
+        const s = stage(p, 0.55 + k * 0.08, 0.8 + k * 0.06);
+        const x = w / 2 + (k - 1) * (bw + w * 0.03) - bw / 2;
+        const bh = h * 0.16 * hh * s;
+        const a = rank === 0 ? 1 : 0.55;
+        if (bh > 0) { rrect(ctx, x, by - bh, bw, bh, u(8)); ctx.fillStyle = rgba(ink, a); ctx.fill(); }
+        if (s > 0) { circle(ctx, x + bw / 2, by - bh - bw * 0.42, bw * 0.28 * s); ctx.fillStyle = rgba(ink, a); ctx.fill(); }
+      });
+      break;
+    }
     case "kids": {
       // the parent's monolith and the child's (in coral, like the Kids icon), joined by a line of dots
       const base = h * 0.8;

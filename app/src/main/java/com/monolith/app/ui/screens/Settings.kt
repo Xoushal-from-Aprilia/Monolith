@@ -463,6 +463,15 @@ private class Release(val version: String, val date: String, val notes: List<Str
 
 private val JOURNAL = listOf(
     Release(
+        "2.10.0", "2026-11-29",
+        listOf(
+            "Traduci un messaggio: tienilo premuto e scegli Traduci. La traduzione la fa il telefono e il testo non esce; la prima volta scarica la lingua. Dal menu della chat puoi tradurre in automatico",
+            "Il mese del gruppo, in Info gruppo: messaggi, foto, chi ha scritto di più, il giorno più vivo e il vostro monolite, da mandare nel gruppo. Il primo del mese arriva da solo per i gruppi più vivi",
+            "Monolith Kids, missioni e stelle: il genitore dà una missione, il bambino la segna fatta, il genitore conferma e le stelle si accumulano fino al premio",
+            "Corretti: mandare una foto chiudeva la chat, e uscire da un gruppo poteva lasciare l'app ferma su uno schermo nero. Sistemati anche gli altri punti in cui tornare indietro chiudeva due schermate",
+        ),
+    ),
+    Release(
         "2.9.1", "2026-11-29",
         listOf(
             "Se una funzione dà problemi, lo sviluppatore può spegnerla per un po' senza una nuova versione: chi la apre legge che tornerà presto, e torna da sola",

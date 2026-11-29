@@ -384,8 +384,8 @@ class Shots {
     }
     @Test fun monolith_levels() = shot("91_monolith_levels") { StoneBoard() }
     @Test fun film_chatorg() = shot("92_film_chat") { com.monolith.app.ui.screens.FeatureFilm(onDone = {}, preview = 3) }
-    @Test fun film_duo() = shot("93_film_duo") { com.monolith.app.ui.screens.FeatureFilm(onDone = {}, preview = 12) }
-    @Test fun film_concert() = shot("94_film_concert") { com.monolith.app.ui.screens.FeatureFilm(onDone = {}, preview = 13) }
+    @Test fun film_duo() = shot("93_film_duo") { com.monolith.app.ui.screens.FeatureFilm(onDone = {}, preview = 13) }
+    @Test fun film_concert() = shot("94_film_concert") { com.monolith.app.ui.screens.FeatureFilm(onDone = {}, preview = 14) }
 
     @Composable
     private fun ShardSheet(content: @Composable (com.monolith.app.net.Shard, Map<String, Friend>) -> Unit) {
@@ -411,6 +411,46 @@ class Shots {
             com.monolith.app.ui.components.GroupMonolithCard("g:g1")
         }
     }
+    // ---- 2.10.0
+    @Test fun translate() {
+        val now = System.currentTimeMillis()
+        runBlocking { Graph.db.messages().upsert(Message("tr1", leo, leo, false, now - 60_000L, "text", "Are you coming tonight? We'll be at the lake around 8, bring the guitar!", status = MsgStatus.READ)) }
+        com.monolith.app.net.Translate.shown["tr1"] = com.monolith.app.net.Translate.Outcome.Done("Vieni stasera? Saremo al lago verso le 8, porta la chitarra!", "en")
+        shot("95_translate") { com.monolith.app.ui.screens.ChatScreen(it, leo) }
+        com.monolith.app.net.Translate.clear()
+    }
+    @Test fun group_month() = shot("96_group_month") { com.monolith.app.ui.screens.GroupMonthScreen(it, "g1", 0) }
+    @Config(qualifiers = "+h1300dp") @Test fun missions_kid() = shot("97_missions_kid") {
+        kidsKid()
+        val now = System.currentTimeMillis()
+        com.monolith.app.kids.Kids.preview(
+            com.monolith.app.kids.KidRole.KID, parent = com.monolith.app.kids.KContact(mom, "Mamma", "👩"),
+            missions = listOf(
+                com.monolith.app.kids.Mission("m1", "Riordinare la camera", 3, "daily", createdAt = now),
+                com.monolith.app.kids.Mission("m2", "Fare i compiti", 2, "daily", doneAt = now - 600_000L, createdAt = now),
+                com.monolith.app.kids.Mission("m3", "Leggere per 20 minuti", 1, "daily", doneAt = now - 7_200_000L, okAt = now - 3_600_000L, createdAt = now),
+            ),
+            stars = 14, reward = com.monolith.app.kids.Reward("Gita al parco acquatico", 20),
+        )
+        com.monolith.app.kids.MissionsScreen(it)
+    }
+    @Config(qualifiers = "+h1300dp") @Test fun missions_parent() = shot("98_missions_parent") { kidsParent(); com.monolith.app.kids.KidMissionsScreen(it, kid) }
+    @Test fun kids_agenda_missions() = shot("99_kids_agenda_missions") {
+        kidsKid()
+        val now = System.currentTimeMillis()
+        com.monolith.app.kids.Kids.preview(
+            com.monolith.app.kids.KidRole.KID, parent = com.monolith.app.kids.KContact(mom, "Mamma", "👩"),
+            missions = listOf(com.monolith.app.kids.Mission("m1", "Riordinare la camera", 3, "daily", createdAt = now), com.monolith.app.kids.Mission("m2", "Fare i compiti", 2, "daily", createdAt = now)),
+            stars = 14,
+        )
+        com.monolith.app.ui.HomeScreen(it, 0) {}
+    }
+    @Test fun feature_off() {
+        Graph.dev.preview(com.monolith.app.net.DevState(active = true, off = setOf("duo")))
+        shot("100_feature_off") { com.monolith.app.ui.screens.DuoScreen(it, ada) }
+        Graph.dev.preview(com.monolith.app.net.DevState())
+    }
+    @Test fun film_month() = shot("101_film_month") { com.monolith.app.ui.screens.FeatureFilm(onDone = {}, preview = 12) }
     @Test fun dev_update_wall() = shot("69_update_wall") { com.monolith.app.ui.screens.UpdateWallContent(onBackup = {}) {} }
     @Test fun dev_device_wall() = shot("65_device_wall") { com.monolith.app.ui.screens.DeviceWallContent("Account multipli per spam", true) {} }
     @Test fun dev_deleted() = shot("66_dev_deleted") { com.monolith.app.ui.screens.DeletedNoticeDialog("Spam ripetuto nei gruppi") {} }
@@ -439,6 +479,13 @@ class Shots {
                 com.monolith.app.kids.KidEvent("k3", "Festa di Leo", "🎂", today + 3 * day, null, true, ""),
             ),
             battery = 76, charging = false, seenAt = now - 120_000, version = "1.0.0",
+            missions = listOf(
+                com.monolith.app.kids.Mission("m1", "Riordinare la camera", 3, "daily", doneAt = now - 20 * 60_000L, createdAt = now - 5 * day),
+                com.monolith.app.kids.Mission("m2", "Fare i compiti", 2, "daily", createdAt = now - 5 * day),
+                com.monolith.app.kids.Mission("m3", "Leggere per 20 minuti", 1, "daily", doneAt = now - 3 * 3_600_000L, okAt = now - 2 * 3_600_000L, createdAt = now - 5 * day),
+                com.monolith.app.kids.Mission("m4", "Aiutare a sistemare il garage", 5, "once", createdAt = now - day),
+            ),
+            stars = 14, reward = com.monolith.app.kids.Reward("Gita al parco acquatico", 20), given = 1,
         )
         val m = 60_000L
         val mirror = listOf(

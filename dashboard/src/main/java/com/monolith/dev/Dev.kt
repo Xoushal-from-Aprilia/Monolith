@@ -225,6 +225,9 @@ object Dev {
         "weather" to ("Meteo" to "Previsioni negli eventi dell'agenda"),
         "nearby" to ("Amico nei paraggi" to "Avviso quando un amico è vicino"),
         "invites" to ("Link d'invito" to "Link per entrare nei gruppi e negli Shard"),
+        "translate" to ("Traduzione" to "Tradurre i messaggi sul telefono (dalla 2.10.0)"),
+        "groupmonth" to ("Il mese del gruppo" to "Il riepilogo mensile dei gruppi (dalla 2.10.0)"),
+        "missions" to ("Missioni e stelle" to "Le missioni di Monolith Kids (dalla 1.5.0)"),
     )
     val RELAYS = listOf("wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://nostr.mom", "wss://offchain.pub")
 

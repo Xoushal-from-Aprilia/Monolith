@@ -86,7 +86,7 @@ private val FILM = listOf(
     Scene("", "Monolith" /*i18n*/, listOf("Tutto quello che conta, tra amici." /*i18n*/), "intro"),
     Scene("Agenda" /*i18n*/, "Il tuo tempo, condiviso" /*i18n*/, listOf("Eventi e inviti agli amici" /*i18n*/, "Conto alla rovescia e meteo" /*i18n*/, "Compleanni e anniversari d'amicizia" /*i18n*/), "agenda"),
     Scene("Chat" /*i18n*/, "Chat che sanno giocare" /*i18n*/, listOf("Giochi, dadi e lavagna condivisa" /*i18n*/, "Sticker, inoltri e foto a vista unica" /*i18n*/, "Date nei messaggi che diventano eventi" /*i18n*/), "chat"),
-    Scene("Chat" /*i18n*/, "Tutto in ordine" /*i18n*/, listOf("Thread, file e video" /*i18n*/, "Cartelle, chat fissate e note per te" /*i18n*/, "Grassetto, spoiler e Ricordamelo" /*i18n*/, "Letto da, nei gruppi" /*i18n*/), "chatorg"),
+    Scene("Chat" /*i18n*/, "Tutto in ordine" /*i18n*/, listOf("Thread, file e video" /*i18n*/, "Cartelle, chat fissate e note per te" /*i18n*/, "Grassetto, spoiler e Ricordamelo" /*i18n*/, "Traduci un messaggio, sul telefono" /*i18n*/), "chatorg"),
     Scene("Storie" /*i18n*/, "Racconta la giornata" /*i18n*/, listOf("Filtri in bianco e nero" /*i18n*/, "Musica nelle storie" /*i18n*/, "Risposte che arrivano in chat" /*i18n*/), "stories"),
     Scene("Chiamate" /*i18n*/, "Voce, video e schermo" /*i18n*/, listOf("Fino a 4 persone" /*i18n*/, "Cuffie Bluetooth e microfono a scelta" /*i18n*/, "Condividi lo schermo" /*i18n*/, "Ascolta musica insieme" /*i18n*/), "calls"),
     Scene("Mappa" /*i18n*/, "Sai sempre dove trovarvi" /*i18n*/, listOf("Posizione in diretta e arrivo in diretta" /*i18n*/, "Luoghi comuni e amici nei paraggi" /*i18n*/, "Bussola verso l'amico" /*i18n*/), "map"),
@@ -95,13 +95,14 @@ private val FILM = listOf(
     Scene("Legame" /*i18n*/, "Più vi scrivete, più cresce" /*i18n*/, listOf("Da Sasso a Monolite" /*i18n*/, "Serie di giorni insieme" /*i18n*/, "Il simbolo accanto al nome dopo 100 giorni" /*i18n*/), "bond"),
     Scene("Shard" /*i18n*/, "Spazi per il tuo gruppo" /*i18n*/, listOf("Stanze scritte, vocali e forum" /*i18n*/, "Ruoli con nome, colore e permessi" /*i18n*/, "Regole, modalità lenta e moderazione automatica" /*i18n*/, "Lo Shard per tutti gli utenti di Monolith" /*i18n*/), "shard"),
     Scene("Gruppi" /*i18n*/, "Il gruppo è vostro" /*i18n*/, listOf("Aggiungi persone quando vuoi" /*i18n*/, "Un link per entrare, anche con il codice" /*i18n*/, "I tag si vedono subito" /*i18n*/, "Il monolite del gruppo cresce con voi" /*i18n*/), "groups"),
+    Scene("Gruppi" /*i18n*/, "Il mese del gruppo" /*i18n*/, listOf("Foto, chi ha scritto di più e il giorno più vivo" /*i18n*/, "Il primo del mese, per ogni gruppo" /*i18n*/), "month"),
     Scene("Schermo unito" /*i18n*/, "Due telefoni, uno schermo" /*i18n*/, listOf("Una foto su tutti e due gli schermi" /*i18n*/, "Lancia una foto da un telefono all'altro" /*i18n*/), "duo"),
     Scene("Concerto" /*i18n*/, "Ogni telefono suona una parte" /*i18n*/, listOf("Melodia, accordi, basso e ritmo" /*i18n*/, "Un'onda di luce da un telefono all'altro" /*i18n*/), "concert"),
     Scene("Insieme" /*i18n*/, "Spese, album, abitudini" /*i18n*/, listOf("Chi deve quanto, in un tocco" /*i18n*/, "Le foto di tutti in un posto" /*i18n*/, "Abitudini da tenere insieme" /*i18n*/), "together"),
     Scene("Sicurezza" /*i18n*/, "Al sicuro, sempre" /*i18n*/, listOf("Tasto SOS con scheda medica" /*i18n*/, "Screenshot bloccati, account molesti fermati" /*i18n*/, "Backup cifrato di tutto, anche automatico" /*i18n*/), "safe"),
     Scene("Il tuo telefono" /*i18n*/, "Si muove con te" /*i18n*/, listOf("Batti cinque per aggiungere amici" /*i18n*/, "Vocali all'orecchio" /*i18n*/, "Sfondo animato e widget" /*i18n*/, "Una piccola vibrazione a ogni tocco" /*i18n*/), "phone"),
     Scene("Domenica" /*i18n*/, "La tua settimana in slide" /*i18n*/, listOf("Persone, emoji e ritmo" /*i18n*/, "Un titolo tutto tuo" /*i18n*/), "wrapped"),
-    Scene("Monolith Kids" /*i18n*/, "Anche per i più piccoli" /*i18n*/, listOf("Un'app a parte, sul telefono del bambino" /*i18n*/, "Il genitore vede messaggi, agenda e posizione" /*i18n*/, "Solo contatti approvati e ora di riposo" /*i18n*/), "kids"),
+    Scene("Monolith Kids" /*i18n*/, "Anche per i più piccoli" /*i18n*/, listOf("Un'app a parte, sul telefono del bambino" /*i18n*/, "Il genitore vede messaggi, agenda e posizione" /*i18n*/, "Solo contatti approvati e ora di riposo" /*i18n*/, "Missioni e stelle, fino al premio" /*i18n*/), "kids"),
     Scene("", "Pronto?" /*i18n*/, listOf("Il resto lo scopri usandola." /*i18n*/, "Sempre l'ultima versione su monolith.support" /*i18n*/), "end"),
 )
 
@@ -401,6 +402,37 @@ private fun SceneArt(art: String, ink: Color, bg: Color, p: Float, clock: Float)
                         drawCircle(ink.copy(alpha = a), w * 0.014f, Offset(nx, ny))
                         drawLine(ink.copy(alpha = a), Offset(nx + w * 0.013f, ny), Offset(nx + w * 0.013f, ny - h * 0.06f), 3f, StrokeCap.Round)
                     }
+                }
+            }
+            "month" -> {
+                // a month of days filling up, the liveliest one ringed, and a podium of three
+                val cols = 7
+                val rows = 5
+                val cell = w * 0.11f
+                val gx = (w - cols * cell) / 2
+                val gy = h * 0.1f
+                val rnd = java.util.Random(11)
+                val levels = List(cols * rows) { rnd.nextFloat() }
+                val best = levels.indices.maxBy { levels[it] }
+                for (i in 0 until cols * rows) {
+                    val s = stage(p, i * 0.012f, i * 0.012f + 0.25f)
+                    val x = gx + (i % cols) * cell + cell / 2
+                    val y = gy + (i / cols) * cell + cell / 2
+                    drawCircle(ink.copy(alpha = 0.12f), cell * 0.36f, Offset(x, y))
+                    drawCircle(ink.copy(alpha = 0.25f + 0.7f * levels[i]), cell * 0.36f * levels[i] * s, Offset(x, y))
+                    if (i == best) {
+                        val r = stage(p, 0.5f, 0.7f)
+                        drawCircle(ink, cell * 0.46f, Offset(x, y), style = Stroke(4f * r))
+                    }
+                }
+                val by = gy + rows * cell + h * 0.24f
+                val bw = w * 0.16f
+                listOf(0.7f to 1, 1f to 0, 0.5f to 2).forEachIndexed { k, (hh, rank) ->
+                    val s = stage(p, 0.55f + k * 0.08f, 0.8f + k * 0.06f)
+                    val x = w / 2 + (k - 1) * (bw + w * 0.03f) - bw / 2
+                    val bh = h * 0.16f * hh * s
+                    drawRoundRect(ink.copy(alpha = if (rank == 0) 1f else 0.55f), Offset(x, by - bh), Size(bw, bh), CornerRadius(8f))
+                    drawCircle(ink.copy(alpha = if (rank == 0) 1f else 0.55f), bw * 0.28f * s, Offset(x + bw / 2, by - bh - bw * 0.42f))
                 }
             }
             "kids" -> {

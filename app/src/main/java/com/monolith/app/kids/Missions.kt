@@ -242,7 +242,7 @@ fun MissionsCard(nav: NavHostController) {
             Column(Modifier.weight(1f)) {
                 Text(t("Le tue missioni"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (todo.isEmpty()) t("Tutto fatto, bravo!") else todo.take(2).joinToString(" · ") { it.title } + if (todo.size > 2) " …" else "",
+                    if (todo.isEmpty()) t("Tutto fatto, grande!") else todo.take(2).joinToString(" · ") { it.title } + if (todo.size > 2) " …" else "",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
