@@ -79,6 +79,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.monolith.app.Graph
 import com.monolith.app.core.AppLock
@@ -281,7 +282,7 @@ private fun MainNav() {
     val ctx = LocalContext.current
     val nav = rememberNavController()
     // never stay without a screen: if something ever empties the stack (an all-black, stuck app), go home
-    val top by androidx.navigation.compose.currentBackStackEntryAsState(nav)
+    val top by nav.currentBackStackEntryAsState()
     var hadTop by remember { mutableStateOf(false) }
     LaunchedEffect(top) { if (top != null) hadTop = true else if (hadTop) runCatching { nav.navigate("home") } }
     LaunchedEffect(nav) { nav.currentBackStackEntryFlow.collect { NavBus.route.value = it.destination.route } }
