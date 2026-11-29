@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -106,13 +107,13 @@ fun EditProfileScreen(nav: NavHostController) {
         val np = p.copy(emoji = emoji, displayName = name.trim().ifBlank { p.displayName }, bio = bio.trim())
         Graph.scope.launch { if (np != p) Graph.messenger.updateProfile(np) else Graph.messenger.sendProfileToFriends() }
         Toast.makeText(ctx, t("Profilo aggiornato"), Toast.LENGTH_SHORT).show()
-        nav.popBackStack()
+        nav.back()
     }
     BackHandler(changed) { discard = true }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (changed) discard = true else nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { if (changed) discard = true else nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             Text(t("Modifica profilo"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
             Button(onClick = { save() }, enabled = changed, shape = CircleShape, modifier = Modifier.padding(end = 12.dp)) { Text(t("Salva")) }
         }
@@ -247,7 +248,7 @@ fun EditProfileScreen(nav: NavHostController) {
             title = { Text(t("Scartare le modifiche?")) },
             text = { Text(t("Le modifiche al profilo non sono ancora salvate.")) },
             confirmButton = { TextButton(onClick = { discard = false; save() }) { Text(t("Salva")) } },
-            dismissButton = { TextButton(onClick = { discard = false; nav.popBackStack() }) { Text(t("Scarta")) } },
+            dismissButton = { TextButton(onClick = { discard = false; nav.back() }) { Text(t("Scarta")) } },
         )
     }
 }

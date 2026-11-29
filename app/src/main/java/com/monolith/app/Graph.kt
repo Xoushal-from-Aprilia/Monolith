@@ -113,6 +113,7 @@ object Graph {
         Sounds.init(application)
         com.monolith.app.net.Stories.init(application)
         com.monolith.app.net.Weekly.refresh(application)
+        com.monolith.app.net.Translate.init(application)
         notifier = Notifier(application).also { it.createChannels() }
         relays = RelayPool(scope) { identity.keys }
         messenger = Messenger(application, scope, db)

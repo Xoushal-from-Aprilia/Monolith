@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -125,7 +126,7 @@ fun SearchScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             OutlinedTextField(
                 q, { q = it.take(60) }, singleLine = true,
                 placeholder = { Text(t("Cerca nei messaggi")) },

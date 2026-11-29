@@ -1,5 +1,7 @@
 package com.monolith.app.kids
 
+import com.monolith.app.ui.back
+import com.monolith.app.ui.backTo
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.graphics.BitmapFactory
@@ -698,7 +700,7 @@ fun ChildScreen(nav: NavHostController, pk: String, startSection: Int = 0) {
     val kids by Kids.children.collectAsState()
     val child = kids.firstOrNull { it.pk == pk }
     if (child == null) {
-        LaunchedEffect(Unit) { nav.popBackStack() }
+        LaunchedEffect(Unit) { nav.back() }
         return
     }
     val friend by remember(pk) { Graph.db.friends().observe(pk) }.collectAsState(initial = null)
@@ -714,7 +716,7 @@ fun ChildScreen(nav: NavHostController, pk: String, startSection: Int = 0) {
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             Spacer(Modifier.weight(1f))
             IconButton(onClick = {
                 Graph.scope.launch { Kids.askSync(pk) }
@@ -739,7 +741,7 @@ fun ChildScreen(nav: NavHostController, pk: String, startSection: Int = 0) {
                     QuickAction(Icons.AutoMirrored.Rounded.Chat, t("Scrivi")) { nav.navigate(Routes.chat(pk)) }
                     QuickAction(Icons.Rounded.Call, t("Chiama")) { nav.navigate(Routes.chat(pk)) }
                     QuickAction(Icons.Rounded.Map, t("Mappa")) {
-                        nav.popBackStack("home", inclusive = false)
+                        nav.backTo("home")
                         NavBus.requests.value = NavRequest(tab = 2)
                     }
                 }
@@ -749,6 +751,8 @@ fun ChildScreen(nav: NavHostController, pk: String, startSection: Int = 0) {
                 }
             }
             Spacer(Modifier.height(18.dp))
+            MissionsParentCard(child, nav)
+            Spacer(Modifier.height(14.dp))
             // four sections, always all in view: a coral dot says there is something to approve
             Row(
                 Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(4.dp),
@@ -789,7 +793,7 @@ fun ChildScreen(nav: NavHostController, pk: String, startSection: Int = 0) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 20.dp))
             if (child.seenAt == 0L) {
                 // never answered: nothing to delete over there, just forget it here
-                TextButton(onClick = { Graph.scope.launch { Kids.forgetChild(pk) }; nav.popBackStack() }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                TextButton(onClick = { Graph.scope.launch { Kids.forgetChild(pk) }; nav.back() }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Text(t("Annulla il collegamento"), color = MaterialTheme.colorScheme.error)
                 }
             } else TextButton(onClick = { wipe = true }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -806,7 +810,7 @@ fun ChildScreen(nav: NavHostController, pk: String, startSection: Int = 0) {
             TextButton(onClick = {
                 wipe = false
                 Graph.scope.launch { Kids.wipeChild(pk) }
-                nav.popBackStack()
+                nav.back()
             }) { Text(t("Elimina"), color = MaterialTheme.colorScheme.error) }
         },
         dismissButton = { TextButton(onClick = { wipe = false }) { Text(t("Annulla")) } },

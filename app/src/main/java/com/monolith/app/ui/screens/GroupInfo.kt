@@ -1,5 +1,7 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
+import com.monolith.app.ui.backTo
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -169,7 +171,7 @@ fun GroupInfoScreen(nav: NavHostController, gid: String) {
     val asks by Graph.joinAsks.all.collectAsState()
     val setting by remember(gid) { Graph.db.social().setting("g:$gid") }.collectAsState(initial = null)
     var seen by remember { mutableStateOf(false) }
-    LaunchedEffect(group) { if (group != null) seen = true else if (seen) nav.popBackStack() }
+    LaunchedEffect(group) { if (group != null) seen = true else if (seen) nav.back() }
     val g = group ?: return
     val meta = metas[gid] ?: GroupMeta(gid)
     val me = Graph.identity.keys?.pub ?: ""
@@ -193,7 +195,7 @@ fun GroupInfoScreen(nav: NavHostController, gid: String) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+                    IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
                     Text(t("Info gruppo"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     if (canEdit) IconButton(onClick = { editDialog = true }) { Icon(Icons.Rounded.Edit, t("Modifica")) }
                 }
@@ -213,6 +215,7 @@ fun GroupInfoScreen(nav: NavHostController, gid: String) {
                         }
                     }
                     item(key = "stone") { com.monolith.app.ui.components.GroupMonolithCard("g:$gid") }
+                    item(key = "month") { GroupMonthCard(gid) { m -> nav.navigate("groupmonth/" + android.net.Uri.encode(gid) + "?m=" + m) } }
                     // people who used the link and wait for a yes
                     if (isAdmin && waiting.isNotEmpty()) {
                         item(key = "asksLabel") { SectionLabel(t("Chiedono di entrare"), Modifier.padding(top = 8.dp)) }
@@ -418,7 +421,7 @@ fun GroupInfoScreen(nav: NavHostController, gid: String) {
                 TextButton(onClick = {
                     confirm = null
                     Graph.scope.launch { if (what == "delete") Graph.messenger.deleteGroup(gid) else Graph.messenger.leaveGroup(gid) }
-                    nav.popBackStack("home", inclusive = false)
+                    nav.backTo("home")
                 }) { Text(t("Conferma")) }
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text(t("Annulla")) } },

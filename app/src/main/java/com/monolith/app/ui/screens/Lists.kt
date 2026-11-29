@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -164,7 +165,7 @@ fun ListDetailScreen(nav: NavHostController, id: String) {
     Surface(Modifier.fillMaxSize().sharedBoundsKey(if (isNew) "list-new" else "list-$id"), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
                 if (!editing) {
                     Text(list?.emoji ?: "", fontSize = 24.sp)
                     Spacer(Modifier.width(8.dp))
@@ -179,7 +180,7 @@ fun ListDetailScreen(nav: NavHostController, id: String) {
                                 val newId = Graph.messenger.saveList(if (isNew) null else id, title, emoji, members.toList())
                                 withContext(Dispatchers.Main) {
                                     if (isNew && newId != null) {
-                                        nav.popBackStack()
+                                        nav.back()
                                         nav.navigate(Routes.list(newId))
                                     } else editing = false
                                 }
@@ -270,7 +271,7 @@ fun ListDetailScreen(nav: NavHostController, id: String) {
                 TextButton(onClick = {
                     confirmLeave = false
                     Graph.scope.launch { Graph.messenger.leaveList(id) }
-                    nav.popBackStack()
+                    nav.back()
                 }) { Text(t("Esci")) }
             },
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(t("Annulla")) } },

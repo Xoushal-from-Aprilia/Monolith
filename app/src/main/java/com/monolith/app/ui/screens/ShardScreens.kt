@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.Manifest
 import android.content.pm.PackageManager
 import android.widget.Toast
@@ -251,7 +252,7 @@ fun ShardBody(nav: NavHostController, id: String, embedded: Boolean) {
     var confirmLeave by remember { mutableStateOf(false) }
     var pendingRoom by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) { Graph.shards.ask(id) }
-    LaunchedEffect(s == null) { if (!embedded && s == null && shards.isNotEmpty()) nav.popBackStack() }
+    LaunchedEffect(s == null) { if (!embedded && s == null && shards.isNotEmpty()) nav.back() }
     if (s == null) return
     val byPk = people.associateBy { it.pubkey }
     val unreadBy = unread.associate { it.convId to it.n }
@@ -294,7 +295,7 @@ fun ShardBody(nav: NavHostController, id: String, embedded: Boolean) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(if (embedded) Modifier else Modifier.statusBarsPadding())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!embedded) {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
                     Text(s.emoji, fontSize = 22.sp)
                 }
@@ -801,7 +802,7 @@ fun ShardBody(nav: NavHostController, id: String, embedded: Boolean) {
             title = { Text(t("Uscire da {0}?", s.name)) },
             text = { Text(if (s.open) t("Non vedrai più le stanze. Potrai rientrare dalla scheda Shard.") else t("Non vedrai più le stanze. Potranno invitarti di nuovo.")) },
             confirmButton = {
-                TextButton(onClick = { confirmLeave = false; Graph.scope.launch { Graph.shards.leave(s.id) }; if (!embedded) nav.popBackStack() }) { Text(t("Esci")) }
+                TextButton(onClick = { confirmLeave = false; Graph.scope.launch { Graph.shards.leave(s.id) }; if (!embedded) nav.back() }) { Text(t("Esci")) }
             },
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(t("Annulla")) } },
         )

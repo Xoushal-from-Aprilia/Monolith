@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import androidx.compose.ui.draw.drawBehind
 
 import android.content.Intent
@@ -17,6 +18,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -133,7 +136,7 @@ fun WrappedScreen(nav: NavHostController) {
     val progress = remember { Animatable(0f) }
     var paused by remember { mutableStateOf(false) }
     var shown by remember { mutableIntStateOf(-1) }
-    fun next() { if (index < slides.lastIndex) index++ else nav.popBackStack() }
+    fun next() { if (index < slides.lastIndex) index++ else nav.back() }
     fun prev() { if (index > 0) index-- }
     LaunchedEffect(index, paused) {
         if (shown != index) { shown = index; progress.snapTo(0f) }
@@ -163,7 +166,7 @@ fun WrappedScreen(nav: NavHostController) {
                 Modifier.fillMaxSize().tiltDepth(6f, 3f).statusBarsPadding().navigationBarsPadding()
                     .padding(start = 28.dp, end = 28.dp, top = 72.dp, bottom = 28.dp),
             ) {
-                Slide(id, r, ink, bg, onClose = { nav.popBackStack() }, onShare = {
+                Slide(id, r, ink, bg, onClose = { nav.back() }, onShare = {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r.shareText())
                     runCatching { ctx.startActivity(Intent.createChooser(send, t("Condividi"))) }
                 })
@@ -190,7 +193,7 @@ fun WrappedScreen(nav: NavHostController) {
                     color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium, letterSpacing = 1.5.sp,
                     modifier = Modifier.weight(1f).padding(start = 4.dp),
                 )
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = ink) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = ink) }
             }
         }
     }
@@ -644,6 +647,287 @@ fun WeeklyCard(onOpen: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(t("La tua settimana è pronta"), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleMedium)
             Text(t("Tocca per scoprire com'è andata"), color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+// ====================================================================== the month of a group
+
+private fun monthSlides(r: com.monolith.app.net.MonthRecap): List<String> = buildList {
+    add("intro")
+    if (r.quiet) add("quiet")
+    else {
+        add("messages")
+        if (r.people.isNotEmpty()) add("people")
+        if (r.photoPaths.isNotEmpty()) add("photos")
+        if (r.bestDay != null) add("day")
+        if (r.emojis.isNotEmpty()) add("emoji")
+        if (r.calls > 0) add("calls")
+    }
+    add("stone")
+    add("final")
+}
+
+/** The month of a group: slides like the Sunday recap, about one group and one month. [back] 0 = this month so far. */
+@Composable
+fun GroupMonthScreen(nav: NavHostController, gid: String, back: Int) {
+    if (!com.monolith.app.ui.components.featureOn("groupmonth")) {
+        com.monolith.app.ui.components.FeatureOffScreen(t("Il mese del gruppo")) { nav.back() }
+        return
+    }
+    val ctx = LocalContext.current
+    val recap by produceState<com.monolith.app.net.MonthRecap?>(null, gid, back) {
+        value = withContext(Dispatchers.Default) { runCatching { com.monolith.app.net.GroupMonth.compute(gid, back) }.getOrNull() }
+    }
+    val r = recap
+    if (r == null) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF050505)), contentAlignment = Alignment.Center) {
+            Text("MONOLITH", color = Color.White.copy(alpha = 0.4f), style = MaterialTheme.typography.labelLarge, letterSpacing = 3.sp)
+        }
+        return
+    }
+    val slides = remember(r) { monthSlides(r) }
+    var index by remember { mutableIntStateOf(0) }
+    val progress = remember { Animatable(0f) }
+    var paused by remember { mutableStateOf(false) }
+    var shown by remember { mutableIntStateOf(-1) }
+    var sent by remember { mutableStateOf(false) }
+    fun next() { if (index < slides.lastIndex) index++ else nav.back() }
+    fun prev() { if (index > 0) index-- }
+    LaunchedEffect(index, paused) {
+        if (shown != index) { shown = index; progress.snapTo(0f) }
+        if (paused) return@LaunchedEffect
+        val remaining = ((1f - progress.value) * SLIDE_MS).toInt().coerceAtLeast(1)
+        progress.animateTo(1f, tween(remaining, easing = LinearEasing))
+        if (index < slides.lastIndex) index++
+    }
+    val dark = index % 2 == 0
+    val bg by animateColorAsState(if (dark) Color(0xFF050505) else Color(0xFFF2F2F2), tween(550), label = "bg")
+    val ink by animateColorAsState(if (dark) Color(0xFFF2F2F2) else Color(0xFF0A0A0A), tween(550), label = "ink")
+    val id = slides[index]
+    Box(Modifier.fillMaxSize().background(bg)) {
+        WeekArt(if (id == "day") "rhythm" else id, ink, Modifier.fillMaxSize())
+        Box(
+            Modifier.fillMaxSize().pointerInput(slides.size) {
+                detectTapGestures(
+                    onPress = { paused = true; tryAwaitRelease(); paused = false },
+                    onTap = { o -> if (o.x < size.width / 3f) prev() else next() },
+                )
+            },
+        )
+        key(index) {
+            Box(
+                Modifier.fillMaxSize().tiltDepth(6f, 3f).statusBarsPadding().navigationBarsPadding()
+                    .padding(start = 28.dp, end = 28.dp, top = 72.dp, bottom = 28.dp),
+            ) {
+                MonthSlide(id, r, ink, bg, sent, onClose = { nav.back() }, onSend = {
+                    if (!sent) {
+                        sent = true
+                        com.monolith.app.Graph.scope.launch { com.monolith.app.Graph.messenger.sendText("g:" + r.gid, r.shareText(), null) }
+                        android.widget.Toast.makeText(ctx, t("Mandato nel gruppo"), android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                })
+            }
+        }
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                slides.forEachIndexed { i, _ ->
+                    Box(
+                        Modifier.weight(1f).height(3.dp).clip(CircleShape).background(ink.copy(alpha = 0.25f)).drawBehind {
+                            val f = when {
+                                i < index -> 1f
+                                i == index -> progress.value
+                                else -> 0f
+                            }
+                            drawRect(ink, size = size.copy(width = size.width * f))
+                        },
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    (r.emoji + "  " + r.name).uppercase(I18n.locale), color = ink.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium,
+                    letterSpacing = 1.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp),
+                )
+                IconButton(onClick = { nav.back() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = ink) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthSlide(id: String, r: com.monolith.app.net.MonthRecap, ink: Color, bg: Color, sent: Boolean, onClose: () -> Unit, onSend: () -> Unit) {
+    val top = Modifier.fillMaxSize()
+    when (id) {
+        "intro" -> Column(top, verticalArrangement = Arrangement.Center) {
+            Rise(0) { Kicker(t("Il mese del gruppo"), ink) }
+            Spacer(Modifier.height(12.dp))
+            Rise(150) { Big(r.name, ink, 54.sp) }
+            Spacer(Modifier.height(16.dp))
+            Rise(450) { Line(if (r.ongoing) t("{0}, finora", r.monthName) else r.monthName, ink) }
+            Spacer(Modifier.height(40.dp))
+            Rise(1100) { Line(t("Tocca per andare avanti"), ink, 0.45f) }
+        }
+
+        "quiet" -> Column(top, verticalArrangement = Arrangement.Center) {
+            Rise(0) { Kicker(t("Un mese tranquillo"), ink) }
+            Spacer(Modifier.height(18.dp))
+            Rise(150) { Pulse { Text("🗿", fontSize = 110.sp) } }
+            Spacer(Modifier.height(18.dp))
+            Rise(400) { Big(t("Pochi messaggi, tanto spazio."), ink, 36.sp) }
+            Spacer(Modifier.height(12.dp))
+            Rise(800) { Line(t("Scrivete qualcosa: il mese prossimo avrete una storia da raccontare"), ink) }
+        }
+
+        "messages" -> Column(top, verticalArrangement = Arrangement.Center) {
+            Rise(0) { Kicker(t("Messaggi"), ink) }
+            Spacer(Modifier.height(10.dp))
+            Rise(100) { Line(t("Vi siete scritti"), ink) }
+            CountUp(r.messages, ink, 120.sp)
+            Rise(300) { Big(t("messaggi"), ink, 40.sp) }
+            Spacer(Modifier.height(22.dp))
+            Rise(1700) { Line(if (r.writers == 1) t("e ha scritto una persona sola") else t("e avete scritto in {0}", num(r.writers)), ink) }
+        }
+
+        "people" -> Column(top, verticalArrangement = Arrangement.Center) {
+            Rise(0) { Kicker(t("Le voci del gruppo"), ink) }
+            Spacer(Modifier.height(10.dp))
+            Rise(100) { Big(t("Chi ha scritto di più"), ink, 34.sp) }
+            Spacer(Modifier.height(28.dp))
+            r.people.forEachIndexed { i, p ->
+                Rise(400 + i * 250) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                        Text("${i + 1}", color = ink.copy(alpha = 0.5f), fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(34.dp))
+                        if (i == 0) Pulse { Face(p.emoji, 72.dp, ink) } else Face(p.emoji, 56.dp, ink)
+                        Spacer(Modifier.width(14.dp))
+                        Column {
+                            Text(p.name, color = ink, fontSize = if (i == 0) 26.sp else 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(t("{0} messaggi", num(p.n)), color = ink.copy(alpha = 0.65f), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
+
+        "photos" -> Column(top, verticalArrangement = Arrangement.Center) {
+            Rise(0) { Kicker(t("Foto"), ink) }
+            Spacer(Modifier.height(10.dp))
+            Rise(100) { Big(if (r.photos == 1) t("Una foto") else t("{0} foto", num(r.photos)), ink, 40.sp) }
+            Spacer(Modifier.height(20.dp))
+            Rise(400) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    r.photoPaths.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { path ->
+                                coil.compose.AsyncImage(
+                                    model = java.io.File(path), contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp)),
+                                )
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+            if (r.videos + r.voices > 0) {
+                Spacer(Modifier.height(18.dp))
+                Rise(900) { Line(listOfNotNull(r.videos.takeIf { it > 0 }?.let { t("{0} video", num(it)) }, r.voices.takeIf { it > 0 }?.let { t("{0} vocali", num(it)) }).joinToString(" · "), ink) }
+            }
+        }
+
+        "day" -> Column(top, verticalArrangement = Arrangement.Center) {
+            val (day, n) = r.bestDay!!
+            Rise(0) { Kicker(t("Il giorno più vivo"), ink) }
+            Spacer(Modifier.height(12.dp))
+            Rise(150) { Big(dateFmt(day, "EEEE d MMMM"), ink, 40.sp) }
+            Spacer(Modifier.height(8.dp))
+            CountUp(n, ink, 96.sp, delayMs = 500)
+            Rise(500) { Line(t("messaggi in un giorno solo"), ink) }
+            if (r.hour >= 0) {
+                Spacer(Modifier.height(22.dp))
+                Rise(1500) { Line(t("Di solito vi scrivete verso le {0}", "%02d:00".format(r.hour)), ink) }
+            }
+        }
+
+        "emoji" -> Column(top, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Rise(0) { Kicker(t("L'emoji del mese"), ink) }
+            Spacer(Modifier.height(20.dp))
+            val (e, n) = r.emojis.first()
+            Rise(200) { Pulse { Text(e, fontSize = 150.sp, lineHeight = 160.sp) } }
+            Spacer(Modifier.height(16.dp))
+            Rise(600) { Line(t("usata {0} volte", num(n)), ink) }
+            if (r.emojis.size > 1) {
+                Spacer(Modifier.height(10.dp))
+                Rise(900) { Text(r.emojis.drop(1).joinToString("   ") { it.first }, fontSize = 40.sp) }
+            }
+        }
+
+        "calls" -> Column(top, verticalArrangement = Arrangement.Center) {
+            Rise(0) { Kicker(t("Chiamate"), ink) }
+            Spacer(Modifier.height(10.dp))
+            CountUp(r.calls, ink, 120.sp)
+            Rise(300) { Big(if (r.calls == 1) t("chiamata di gruppo") else t("chiamate di gruppo"), ink, 38.sp) }
+            if (r.callMinutes > 0) {
+                Spacer(Modifier.height(18.dp))
+                Rise(1500) { Line(t("{0} minuti a parlare insieme", num(r.callMinutes)), ink) }
+            }
+        }
+
+        "stone" -> Column(top, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Rise(0) { Kicker(t("Il vostro monolite"), ink) }
+            Spacer(Modifier.height(18.dp))
+            Rise(200) { com.monolith.app.ui.components.MonolithFigure(r.stoneLevel, if (r.quiet) 0f else 0.8f, 0, Modifier.size(180.dp, 220.dp), accent = ink) }
+            Spacer(Modifier.height(12.dp))
+            Rise(600) { Big(t(com.monolith.app.ui.components.GroupStone.LEVELS[r.stoneLevel].second), ink, 40.sp) }
+            Spacer(Modifier.height(6.dp))
+            Rise(900) { Line(t("livello {0} di 7", r.stoneLevel + 1), ink) }
+        }
+
+        else -> Column(top, verticalArrangement = Arrangement.Center) {
+            Rise(0) { Kicker(r.monthName, ink) }
+            Spacer(Modifier.height(10.dp))
+            Rise(150) { Big(t("Il mese di {0}", r.name), ink, 40.sp) }
+            Spacer(Modifier.height(24.dp))
+            Rise(500) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Tile(r.messages, t("messaggi"), ink, Modifier.weight(1f))
+                        Tile(r.photos, t("foto"), ink, Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Tile(r.writers, t("persone"), ink, Modifier.weight(1f))
+                        Tile(r.callMinutes, t("minuti di chiamata"), ink, Modifier.weight(1f))
+                    }
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            Rise(1000) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(enabled = !sent, onClick = onSend, colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = bg)) {
+                        Text(if (sent) t("Mandato") else t("Manda nel gruppo"))
+                    }
+                    OutlinedButton(onClick = onClose, colors = ButtonDefaults.outlinedButtonColors(contentColor = ink)) { Text(t("Chiudi")) }
+                }
+            }
+        }
+    }
+}
+
+/** in the group's info: the month so far, and the last one */
+@Composable
+fun GroupMonthCard(gid: String, onOpen: (Int) -> Unit) {
+    if (!com.monolith.app.ui.components.featureOn("groupmonth")) return
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
+    ) {
+        Text(t("Il mese del gruppo"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Text(t("Messaggi, foto, chi ha scritto di più e il giorno più vivo, mese per mese."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = { onOpen(0) }, shape = CircleShape) { Text(t("{0}, finora", com.monolith.app.net.GroupMonth.monthName(0))) }
+            OutlinedButton(onClick = { onOpen(1) }, shape = CircleShape) { Text(com.monolith.app.net.GroupMonth.monthName(1)) }
         }
     }
 }

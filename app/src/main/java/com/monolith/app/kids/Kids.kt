@@ -112,6 +112,12 @@ data class Child(
     val charging: Boolean = false,
     val seenAt: Long = 0,
     val version: String = "",
+    /** missions and stars: the parent's phone keeps the true count */
+    val missions: List<Mission> = emptyList(),
+    val stars: Int = 0,
+    val reward: Reward? = null,
+    /** rewards given so far */
+    val given: Int = 0,
 )
 
 /**
@@ -145,6 +151,13 @@ object Kids {
     /** people the child asked to add, waiting for the parent */
     val asks: StateFlow<List<KContact>> = _asks.asStateFlow()
     private var allowed = setOf<String>()
+    private val _missions = MutableStateFlow<List<Mission>>(emptyList())
+    /** the child's missions, as the parent set them */
+    val missions: StateFlow<List<Mission>> = _missions.asStateFlow()
+    private val _stars = MutableStateFlow(0)
+    val stars: StateFlow<Int> = _stars.asStateFlow()
+    private val _reward = MutableStateFlow<Reward?>(null)
+    val reward: StateFlow<Reward?> = _reward.asStateFlow()
 
     // ------------------------------------------------ parent's phone
     private val _children = MutableStateFlow<List<Child>>(emptyList())
@@ -376,6 +389,27 @@ object Kids {
                 sendState()
                 sendEvents()
             }
+            "missions" -> {
+                val arr = p.optJSONArray("list") ?: JSONArray()
+                val list = (0 until arr.length()).mapNotNull { runCatching { Mission.fromJson(arr.getJSONObject(it)) }.getOrNull() }
+                val old = _missions.value.associateBy { it.id }
+                val oldStars = _stars.value
+                _missions.value = list
+                _stars.value = p.optInt("stars")
+                _reward.value = p.optJSONObject("reward")?.let { Reward.fromJson(it) }
+                save()
+                // what changed, said once on the child's phone
+                list.filter { it.id !in old && it.state() == MissionState.TODO }.take(3).forEach {
+                    Graph.notifier.missionNews("new" + it.id, com.monolith.app.core.t("Nuova missione"), it.title)
+                }
+                list.filter { m -> m.okAt > (old[m.id]?.okAt ?: 0L) }.forEach {
+                    Graph.notifier.missionNews("ok" + it.id + it.okAt, com.monolith.app.core.t("Missione confermata"), com.monolith.app.core.t("{0}: +{1} stelle", it.title, it.stars))
+                }
+                val r = _reward.value
+                if (r != null && oldStars < r.stars && _stars.value >= r.stars) {
+                    Graph.notifier.missionNews("reward" + r.title, com.monolith.app.core.t("Premio raggiunto!"), r.title)
+                }
+            }
             "wipe" -> Graph.wipeEverything(ctx)
         }
     }
@@ -474,6 +508,16 @@ object Kids {
                 val arr = p.optJSONArray("list") ?: JSONArray()
                 updateChild(from) { it.copy(events = (0 until arr.length()).map { i -> KidEvent.fromJson(arr.getJSONObject(i)) }.sortedBy { e -> e.start }) }
             }
+            "mdone" -> {
+                val id = p.optString("id")
+                val ch = _children.value.firstOrNull { it.pk == from } ?: return
+                val m = ch.missions.firstOrNull { it.id == id } ?: return
+                if (m.state() == MissionState.DONE) return
+                val at = p.optLong("at").takeIf { it > 0 && it <= now() + 60_000L } ?: now()
+                updateChild(from) { c -> c.copy(missions = c.missions.map { if (it.id == id) it.copy(doneAt = at) else it }, seenAt = now()) }
+                Graph.notifier.kidMissionDone(from, ch.name, m.title)
+                syncMissions(from)
+            }
             "msgs" -> {
                 val arr = p.optJSONArray("list") ?: JSONArray()
                 val add = (0 until arr.length()).map { MirrorMsg.fromJson(arr.getJSONObject(it)) }
@@ -562,7 +606,60 @@ object Kids {
         sendToChild(child, JSONObject().put("k", "event").put("op", "del").put("ev", e.toJson()))
     }
 
-    suspend fun askSync(child: String) = sendToChild(child, JSONObject().put("k", "sync"))
+    suspend fun askSync(child: String) {
+        sendToChild(child, JSONObject().put("k", "sync"))
+        syncMissions(child)
+    }
+
+    // ------------------------------------------------ missions and stars (parent's phone)
+
+    /** the whole set goes to the child: missions, stars, reward */
+    suspend fun syncMissions(child: String) {
+        val c = _children.value.firstOrNull { it.pk == child } ?: return
+        sendToChild(child, JSONObject().put("k", "missions").put("list", JSONArray(c.missions.map { it.toJson() }))
+            .put("stars", c.stars).apply { c.reward?.let { put("reward", it.toJson()) } })
+    }
+
+    suspend fun putMission(child: String, m: Mission) {
+        updateChild(child) { c -> c.copy(missions = (c.missions.filter { it.id != m.id } + m)) }
+        syncMissions(child)
+    }
+
+    suspend fun deleteMission(child: String, id: String) {
+        updateChild(child) { c -> c.copy(missions = c.missions.filter { it.id != id }) }
+        syncMissions(child)
+    }
+
+    /** yes: the stars are added; no: the mission goes back to do */
+    suspend fun confirmMission(child: String, id: String, ok: Boolean) {
+        updateChild(child) { c ->
+            val m = c.missions.firstOrNull { it.id == id } ?: return@updateChild c
+            if (ok && m.state() == MissionState.DONE) return@updateChild c
+            val t = now()
+            c.copy(
+                missions = c.missions.map { if (it.id != id) it else if (ok) it.copy(doneAt = t, okAt = t) else it.copy(doneAt = 0) },
+                stars = if (ok) c.stars + m.stars else c.stars,
+            )
+        }
+        syncMissions(child)
+    }
+
+    suspend fun setReward(child: String, r: Reward?) {
+        updateChild(child) { it.copy(reward = r) }
+        syncMissions(child)
+    }
+
+    /** the reward was given: its stars are spent */
+    suspend fun giveReward(child: String) {
+        updateChild(child) { c -> val r = c.reward ?: return@updateChild c; if (c.stars < r.stars) c else c.copy(stars = c.stars - r.stars, given = c.given + 1) }
+        syncMissions(child)
+    }
+
+    /** stars given or taken by hand */
+    suspend fun addStars(child: String, n: Int) {
+        updateChild(child) { it.copy(stars = (it.stars + n).coerceAtLeast(0)) }
+        syncMissions(child)
+    }
 
     /** deletes the child's account on the child's phone, and forgets the child here */
     suspend fun wipeChild(child: String) {
@@ -583,6 +680,16 @@ object Kids {
     }
 
     // ================================================================== child actions
+
+    /** the child did a mission: the parent confirms it */
+    suspend fun markDone(id: String) {
+        val m = _missions.value.firstOrNull { it.id == id } ?: return
+        if (m.state() != MissionState.TODO) return
+        val t = now()
+        _missions.value = _missions.value.map { if (it.id == id) it.copy(doneAt = t) else it }
+        save()
+        sendToParent(JSONObject().put("k", "mdone").put("id", id).put("at", t))
+    }
 
     /** the child wants to add someone: the parent decides */
     suspend fun askToAdd(c: KContact) {
@@ -617,7 +724,11 @@ object Kids {
                     .put("contacts", JSONArray(c.contacts.map { it.toJson() })).put("pending", JSONArray(c.pending.map { it.toJson() }))
                     .put("events", JSONArray(c.events.map { it.toJson() }))
                     .put("bat", c.battery).put("chg", c.charging).put("seen", c.seenAt).put("v", c.version)
+                    .put("missions", JSONArray(c.missions.map { it.toJson() })).put("stars", c.stars).put("given", c.given)
+                    .apply { c.reward?.let { put("reward", it.toJson()) } }
             }))
+            .put("myMissions", JSONArray(_missions.value.map { it.toJson() })).put("myStars", _stars.value)
+            .apply { _reward.value?.let { put("myReward", it.toJson()) } }
         _parent.value?.let { o.put("parent", it.toJson()) }
         sp.edit().putString("state", o.toString()).apply()
     }
@@ -629,6 +740,9 @@ object Kids {
             allowed = o.optJSONArray("allowed")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
             _asks.value = o.optJSONArray("asks")?.let { a -> (0 until a.length()).map { KContact.fromJson(a.getJSONObject(it)) } } ?: emptyList()
             _parent.value = o.optJSONObject("parent")?.let { KContact.fromJson(it) }
+            _missions.value = o.optJSONArray("myMissions")?.let { x -> (0 until x.length()).mapNotNull { runCatching { Mission.fromJson(x.getJSONObject(it)) }.getOrNull() } } ?: emptyList()
+            _stars.value = o.optInt("myStars")
+            _reward.value = o.optJSONObject("myReward")?.let { Reward.fromJson(it) }
             _children.value = o.optJSONArray("children")?.let { a ->
                 (0 until a.length()).map { a.getJSONObject(it) }.map { c ->
                     fun list(k: String) = c.optJSONArray(k)?.let { x -> (0 until x.length()).map { KContact.fromJson(x.getJSONObject(it)) } } ?: emptyList()
@@ -637,6 +751,8 @@ object Kids {
                         list("contacts"), list("pending"),
                         c.optJSONArray("events")?.let { x -> (0 until x.length()).map { KidEvent.fromJson(x.getJSONObject(it)) } } ?: emptyList(),
                         c.optInt("bat", -1), c.optBoolean("chg"), c.optLong("seen"), c.optString("v"),
+                        c.optJSONArray("missions")?.let { x -> (0 until x.length()).mapNotNull { runCatching { Mission.fromJson(x.getJSONObject(it)) }.getOrNull() } } ?: emptyList(),
+                        c.optInt("stars"), c.optJSONObject("reward")?.let { Reward.fromJson(it) }, c.optInt("given"),
                     )
                 }
             } ?: emptyList()
@@ -649,10 +765,12 @@ object Kids {
         sp.edit().clear().apply()
         ctx.filesDir.listFiles()?.filter { it.name.startsWith("kids_mirror_") }?.forEach { it.delete() }
         _role.value = KidRole.NONE; _parent.value = null; _children.value = emptyList(); _asks.value = emptyList(); allowed = emptySet(); _pendingPair.value = null
+        _missions.value = emptyList(); _stars.value = 0; _reward.value = null
     }
 
     /** for the screenshots */
-    internal fun preview(role: KidRole, parent: KContact? = null, children: List<Child> = emptyList(), rules: KidRules = KidRules(), asks: List<KContact> = emptyList(), mirror: Map<String, List<MirrorMsg>> = emptyMap(), pending: PairAsk? = null) {
+    internal fun preview(role: KidRole, parent: KContact? = null, children: List<Child> = emptyList(), rules: KidRules = KidRules(), asks: List<KContact> = emptyList(), mirror: Map<String, List<MirrorMsg>> = emptyMap(), pending: PairAsk? = null, missions: List<Mission> = emptyList(), stars: Int = 0, reward: Reward? = null) {
+        _missions.value = missions; _stars.value = stars; _reward.value = reward
         forced = role != KidRole.NONE
         _pendingPair.value = pending
         _role.value = role; _parent.value = parent; _children.value = children; _rules.value = rules; _asks.value = asks

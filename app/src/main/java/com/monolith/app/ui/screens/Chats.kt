@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -104,6 +105,7 @@ import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.AttachFile
@@ -559,8 +561,25 @@ fun ChatScreen(nav: NavHostController, conv: String, focus: String = "") {
     val isGroup = conv.startsWith("g:")
     val isRoom = com.monolith.app.net.Shard.isRoomConv(conv)
     val messages by remember(conv) { Graph.db.messages().conversation(conv) }.collectAsState(initial = emptyList())
+    val autoTr by com.monolith.app.net.Translate.auto.collectAsState()
+    val translateOn = com.monolith.app.ui.components.featureOn("translate")
+    val autoTranslate = translateOn && conv in autoTr
+    LaunchedEffect(conv, autoTranslate, messages.size) {
+        if (!autoTranslate) return@LaunchedEffect
+        // the latest messages of the others, one at a time: those already in my language stay as they are
+        messages.filter { !it.outgoing && (it.kind == "text") && it.text.isNotBlank() }.takeLast(40).forEach { m ->
+            if (com.monolith.app.net.Translate.shown[m.id] == null) com.monolith.app.net.Translate.message(m.id, m.text)
+        }
+    }
+    val downloadingLang by com.monolith.app.net.Translate.downloading.collectAsState()
+    LaunchedEffect(downloadingLang) {
+        downloadingLang?.let { Toast.makeText(ctx, t("Scarico la lingua {0} per tradurre sul telefono: serve solo la prima volta", com.monolith.app.net.Translate.nameOf(it)), Toast.LENGTH_LONG).show() }
+    }
     val friend by remember(conv) { Graph.db.friends().observe(conv) }.collectAsState(initial = null)
     val group by remember(conv) { Graph.db.groups().observe(conv.removePrefix("g:")) }.collectAsState(initial = null)
+    // a group that disappears while open (left from another screen, deleted by its creator): close the chat once
+    var groupSeen by remember(conv) { mutableStateOf(false) }
+    LaunchedEffect(group) { if (group != null) groupSeen = true else if (groupSeen && conv.startsWith("g:")) nav.back() }
     val people by remember { Graph.db.friends().all() }.collectAsState(initial = emptyList())
     val reactions by remember(conv) { Graph.db.social().reactions(conv) }.collectAsState(initial = emptyList())
     val votes by remember(conv) { Graph.db.social().votes(conv) }.collectAsState(initial = emptyList())
@@ -780,7 +799,7 @@ fun ChatScreen(nav: NavHostController, conv: String, focus: String = "") {
             onDeleteAll = { val l = chosen; selecting = emptySet(); Graph.scope.launch { l.forEach { Graph.messenger.deleteForEveryone(it) } } },
         ) else Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
                 fun openInfo() {
                     when {
                         isSelf -> {}
@@ -827,6 +846,15 @@ fun ChatScreen(nav: NavHostController, conv: String, focus: String = "") {
                         }
                         DropdownMenuItem(text = { Text(t("Media, link e file")) }, leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, null) }, onClick = { menu = false; nav.navigate("media/" + Uri.encode(conv) + "?search=false") })
                         DropdownMenuItem(text = { Text(t("Cerca nella chat")) }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, onClick = { menu = false; nav.navigate("media/" + Uri.encode(conv) + "?search=true") })
+                        if (translateOn && !isSelf) DropdownMenuItem(
+                            text = { Text(if (autoTranslate) t("Smetti di tradurre") else t("Traduci in automatico")) },
+                            leadingIcon = { Icon(Icons.Rounded.Translate, null) },
+                            onClick = {
+                                menu = false
+                                com.monolith.app.net.Translate.setAuto(conv, !autoTranslate)
+                                if (autoTranslate) messages.forEach { com.monolith.app.net.Translate.hide(it.id) }
+                            },
+                        )
                         if (!isGroup && !isSelf && friend?.status == FriendStatus.FRIEND && com.monolith.app.ui.components.featureOn("duo")) {
                             DropdownMenuItem(text = { Text(t("Schermo unito")) }, leadingIcon = { Icon(Icons.Rounded.Devices, null) }, onClick = { menu = false; nav.navigate("duo/$conv") })
                         }
@@ -1179,6 +1207,21 @@ fun ChatScreen(nav: NavHostController, conv: String, focus: String = "") {
                         ActionRow(Icons.Rounded.Forum, t("Rispondi nel thread")) { actionsFor = null; nav.navigate("thread/" + Uri.encode(conv) + "/" + m.id) }
                     }
                     ActionRow(Icons.Rounded.Checklist, t("Seleziona")) { actionsFor = null; selecting = setOf(m.id) }
+                    if (translateOn && m.kind == "text" && m.text.isNotBlank()) {
+                        val tr = com.monolith.app.net.Translate.shown[m.id]
+                        ActionRow(Icons.Rounded.Translate, if (tr != null) t("Mostra l'originale") else t("Traduci")) {
+                            actionsFor = null
+                            if (tr != null) com.monolith.app.net.Translate.hide(m.id)
+                            else uiScope.launch {
+                                when (com.monolith.app.net.Translate.message(m.id, m.text)) {
+                                    is com.monolith.app.net.Translate.Outcome.Same -> Toast.makeText(ctx, t("È già nella tua lingua"), Toast.LENGTH_SHORT).show()
+                                    is com.monolith.app.net.Translate.Outcome.Unknown -> Toast.makeText(ctx, t("Non riconosco la lingua di questo messaggio"), Toast.LENGTH_SHORT).show()
+                                    is com.monolith.app.net.Translate.Outcome.Failed -> Toast.makeText(ctx, t("Non riesco a tradurlo adesso: la prima volta serve la connessione"), Toast.LENGTH_LONG).show()
+                                    else -> {}
+                                }
+                            }
+                        }
+                    }
                     ActionRow(Icons.Rounded.Alarm, t("Ricordamelo")) { actionsFor = null; remindFor = m }
                     if (m.outgoing && isGroup && !isHub) ActionRow(Icons.Rounded.Info, t("Letto da")) { actionsFor = null; readBy = m }
                 }
@@ -1405,7 +1448,7 @@ fun ChatScreen(nav: NavHostController, conv: String, focus: String = "") {
                             else -> Graph.db.messages().clear(conv)
                         }
                     }
-                    if (what != "clear") nav.popBackStack()
+                    if (what != "clear") nav.back()
                 }) { Text(t("Conferma")) }
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text(t("Annulla")) } },
@@ -1721,6 +1764,7 @@ internal fun MessageRow(
                         modifier = Modifier.padding(horizontal = 2.dp),
                     )
                     com.monolith.app.net.Invites.findIn(m.text)?.takeIf { com.monolith.app.ui.components.featureOn("invites") }?.let { secret -> InviteChip(secret, textColor) }
+                    TranslationUnder(m.id, textColor)
                     if (!react) DateChip(m.text, textColor, onAddEvent)
                     MetaLine(m, textColor)
                 }
@@ -1882,7 +1926,7 @@ fun NewGroupScreen(nav: NavHostController) {
     Surface(Modifier.fillMaxSize().sharedBoundsKey("group-new"), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Rounded.Close, t("Chiudi")) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.Rounded.Close, t("Chiudi")) }
                 Text(t("Nuovo gruppo"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Button(
                     onClick = {
@@ -1891,7 +1935,7 @@ fun NewGroupScreen(nav: NavHostController) {
                             val gid = Graph.messenger.createGroup(name, emoji, selected.toList(), desc = desc)
                             if (gid != null) {
                                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                    nav.popBackStack()
+                                    nav.back()
                                     nav.navigate(Routes.chat("g:$gid"))
                                 }
                             }
@@ -1965,7 +2009,7 @@ fun PhotoViewer(nav: NavHostController, path: String, key: String) {
             model = File(path), contentDescription = t("Foto"), contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize().sharedBoundsKey(key).graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y },
         )
-        IconButton(onClick = { nav.popBackStack() }, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp)) {
+        IconButton(onClick = { nav.back() }, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp)) {
             Icon(Icons.Rounded.Close, t("Chiudi"), tint = Color.White)
         }
     }

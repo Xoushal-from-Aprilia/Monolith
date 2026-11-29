@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -215,7 +216,7 @@ fun BillScreen(nav: NavHostController, id: String) {
     var menu by remember { mutableStateOf(false) }
     var del by remember { mutableStateOf<Expense?>(null) }
     if (b == null) {
-        androidx.compose.runtime.LaunchedEffect(Unit) { nav.popBackStack() }
+        androidx.compose.runtime.LaunchedEffect(Unit) { nav.back() }
         return
     }
     val me = Graph.identity.keys?.pub ?: ""
@@ -226,12 +227,12 @@ fun BillScreen(nav: NavHostController, id: String) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
                 Text(b.emoji + "  " + b.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, t("Altro")) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text(t("Esci")) }, onClick = { menu = false; Graph.scope.launch { Graph.together.leaveBill(b.id) }; nav.popBackStack() })
+                        DropdownMenuItem(text = { Text(t("Esci")) }, onClick = { menu = false; Graph.scope.launch { Graph.together.leaveBill(b.id) }; nav.back() })
                     }
                 }
             }
@@ -403,7 +404,7 @@ fun AlbumScreen(nav: NavHostController, id: String) {
     val g = group
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             Column(Modifier.weight(1f)) {
                 Text((g?.emoji ?: "") + "  " + (g?.name ?: ""), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(t("{0} foto · {1} persone", photos.size, g?.memberList()?.size ?: 0), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -416,7 +417,7 @@ fun AlbumScreen(nav: NavHostController, id: String) {
                     DropdownMenuItem(text = { Text(t("Esci dall'album")) }, onClick = {
                         menu = false
                         Graph.scope.launch { Graph.messenger.leaveGroup(id) }
-                        nav.popBackStack()
+                        nav.back()
                     })
                 }
             }

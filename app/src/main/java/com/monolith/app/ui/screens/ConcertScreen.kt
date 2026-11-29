@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -105,7 +106,7 @@ private fun PartChip(part: Concert.Part) {
 /** phones that play a song together, one part each */
 @Composable
 fun ConcertScreen(nav: NavHostController, conv: String) {
-    if (!com.monolith.app.ui.components.featureOn("concert")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Concerto")) { nav.popBackStack() }; return }
+    if (!com.monolith.app.ui.components.featureOn("concert")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Concerto")) { nav.back() }; return }
     val st by Concert.state.collectAsState()
     val people by remember { Graph.db.friends().all() }.collectAsState(initial = emptyList())
     val kidRules by Kids.rules.collectAsState()
@@ -137,14 +138,14 @@ fun ConcertScreen(nav: NavHostController, conv: String) {
     val myIndex = mine?.let { st.players.indexOf(it) } ?: -1
     val myParts = Concert.partsFor(myIndex, st.players.size)
     if (playing && myIndex >= 0) {
-        Stage(song, myIndex, st.players.size, myParts, st.startAt, st.ready, st.host == mine, group) { if (st.host == mine) Concert.stop() else nav.popBackStack() }
+        Stage(song, myIndex, st.players.size, myParts, st.startAt, st.ready, st.host == mine, group) { if (st.host == mine) Concert.stop() else nav.back() }
         return
     }
 
     var pick by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             Column(Modifier.weight(1f)) {
                 Text(t("Concerto"), style = MaterialTheme.typography.titleLarge)
                 if (group.isNotBlank()) Text(group, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

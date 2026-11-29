@@ -280,6 +280,10 @@ private fun IntroSplash() {
 private fun MainNav() {
     val ctx = LocalContext.current
     val nav = rememberNavController()
+    // never stay without a screen: if something ever empties the stack (an all-black, stuck app), go home
+    val top by androidx.navigation.compose.currentBackStackEntryAsState(nav)
+    var hadTop by remember { mutableStateOf(false) }
+    LaunchedEffect(top) { if (top != null) hadTop = true else if (hadTop) runCatching { nav.navigate("home") } }
     LaunchedEffect(nav) { nav.currentBackStackEntryFlow.collect { NavBus.route.value = it.destination.route } }
     val homeTab = rememberSaveable { mutableIntStateOf(if (com.monolith.app.kids.Kids.isParent) 5 else 0) }
     val req by NavBus.requests.collectAsState()
@@ -299,7 +303,7 @@ private fun MainNav() {
         }
         if (r.quickShare) {
             homeTab.intValue = 2
-            nav.popBackStack("home", inclusive = false)
+            nav.backTo("home")
             val last = Graph.prefs.lastShareFriends
             val friends = Graph.db.friends().friendsNow().map { it.pubkey }.toSet()
             val targets = last.filter { it in friends }
@@ -314,18 +318,18 @@ private fun MainNav() {
         r.tab?.let { homeTab.intValue = it }
         when {
             r.conv != null -> {
-                nav.popBackStack("home", inclusive = false)
+                nav.backTo("home")
                 nav.navigate(Routes.chat(r.conv)) { launchSingleTop = true }
             }
             r.event != null -> {
-                nav.popBackStack("home", inclusive = false)
+                nav.backTo("home")
                 nav.navigate(Routes.event(r.event)) { launchSingleTop = true }
             }
             r.route != null -> {
-                nav.popBackStack("home", inclusive = false)
+                nav.backTo("home")
                 nav.navigate(r.route) { launchSingleTop = true }
             }
-            else -> nav.popBackStack("home", inclusive = false)
+            else -> nav.backTo("home")
         }
     }
 
@@ -334,7 +338,7 @@ private fun MainNav() {
     joinLink?.let { secret ->
         com.monolith.app.ui.screens.JoinLinkDialog(secret, onDismiss = { NavBus.joinLink.value = null }) { route ->
             NavBus.joinLink.value = null
-            nav.popBackStack("home", inclusive = false)
+            nav.backTo("home")
             nav.navigate(route) { launchSingleTop = true }
         }
     }
@@ -376,7 +380,7 @@ private fun MainNav() {
                 composable("profile/{pk}") { entry -> com.monolith.app.ui.screens.ProfileScreen(nav, entry.arguments?.getString("pk") ?: "") }
                 composable("editprofile") { com.monolith.app.ui.screens.EditProfileScreen(nav) }
                 composable("stories/{pk}") { entry -> com.monolith.app.ui.screens.StoryViewer(nav, entry.arguments?.getString("pk") ?: "") }
-                composable("film", enterTransition = { fadeIn(tween(400)) }, exitTransition = { fadeOut(tween(300)) }) { com.monolith.app.ui.screens.FilmScreen { nav.popBackStack() } }
+                composable("film", enterTransition = { fadeIn(tween(400)) }, exitTransition = { fadeOut(tween(300)) }) { com.monolith.app.ui.screens.FilmScreen { nav.back() } }
                 composable("compass/{pk}") { entry -> com.monolith.app.ui.screens.CompassScreen(nav, entry.arguments?.getString("pk") ?: "") }
                 composable("highfive") { com.monolith.app.ui.screens.HighFiveScreen(nav) }
                 composable("photoedit") { com.monolith.app.ui.screens.PhotoEditScreen(nav) }
@@ -384,6 +388,13 @@ private fun MainNav() {
                 composable("once/{id}") { entry -> com.monolith.app.ui.screens.OnceViewer(nav, entry.arguments?.getString("id") ?: "") }
                 composable("board/{conv}") { entry -> com.monolith.app.ui.screens.BoardScreen(nav, entry.arguments?.getString("conv") ?: "") }
                 composable("wrapped", enterTransition = { fadeIn(tween(400)) }, exitTransition = { fadeOut(tween(300)) }) { com.monolith.app.ui.screens.WrappedScreen(nav) }
+                composable(
+                    "groupmonth/{gid}?m={m}",
+                    arguments = listOf(navArgument("m") { type = NavType.IntType; defaultValue = 0 }),
+                    enterTransition = { fadeIn(tween(400)) }, exitTransition = { fadeOut(tween(300)) },
+                ) { entry -> com.monolith.app.ui.screens.GroupMonthScreen(nav, Uri.decode(entry.arguments?.getString("gid") ?: ""), entry.arguments?.getInt("m") ?: 0) }
+                composable("missions") { com.monolith.app.kids.MissionsScreen(nav) }
+                composable("kidmissions/{pk}") { entry -> com.monolith.app.kids.KidMissionsScreen(nav, entry.arguments?.getString("pk") ?: "") }
                 composable("bill/{id}") { entry -> com.monolith.app.ui.screens.BillScreen(nav, entry.arguments?.getString("id") ?: "") }
                 composable("album/{id}") { entry -> com.monolith.app.ui.screens.AlbumScreen(nav, Uri.decode(entry.arguments?.getString("id") ?: "")) }
                 composable(
@@ -438,7 +449,7 @@ private fun MainNav() {
                     val first = entry.arguments?.getBoolean("first") ?: false
                     PermissionsScreen(first = first, onDone = {
                         Graph.prefs.permissionsDone = true
-                        nav.popBackStack()
+                        nav.back()
                     })
                 }
                 composable(

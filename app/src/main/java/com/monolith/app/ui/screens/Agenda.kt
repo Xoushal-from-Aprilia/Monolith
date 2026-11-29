@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -265,6 +266,7 @@ private fun EventsPane(nav: NavHostController, selected: Long, onSelect: (Long) 
     val dayBirthdays = friends.filter { f -> friendBdays[f.pubkey]?.isOn(selected) == true }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 110.dp)) {
+        if (com.monolith.app.kids.Kids.isKid) item(key = "missions") { com.monolith.app.kids.MissionsCard(nav) }
         item(key = "countdowns") { CountdownStrip(nav) }
         item(key = "month") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -590,7 +592,7 @@ fun EventEditorScreen(nav: NavHostController, id: String, date: Long) {
     LaunchedEffect(id) {
         if (!isNew) {
             val e = Graph.db.agenda().get(id)
-            if (e == null) { nav.popBackStack(); return@LaunchedEffect }
+            if (e == null) { nav.back(); return@LaunchedEffect }
             loaded = e
             title = e.title; desc = e.description; notes = e.notes; emoji = e.emoji
             start = e.start; end = e.end ?: 0L; allDay = e.allDay; reminders = e.reminders
@@ -607,7 +609,7 @@ fun EventEditorScreen(nav: NavHostController, id: String, date: Long) {
         // Monolith Kids: the parent may keep the child's agenda for themselves
         if (com.monolith.app.kids.Kids.isKid && !com.monolith.app.kids.Kids.rules.value.agendaEdit) {
             android.widget.Toast.makeText(Graph.app, t("Il tuo genitore gestisce la tua agenda"), android.widget.Toast.LENGTH_SHORT).show()
-            nav.popBackStack()
+            nav.back()
             return
         }
         val base = loaded
@@ -625,13 +627,13 @@ fun EventEditorScreen(nav: NavHostController, id: String, date: Long) {
             createdAt = base?.createdAt ?: now(), updatedAt = now(),
         )
         Graph.scope.launch { Graph.messenger.saveEvent(e, notifyInvitees = !invited) }
-        nav.popBackStack()
+        nav.back()
     }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().sharedBoundsKey(if (isNew) "event-new" else "event-$id")) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Rounded.Close, t("Chiudi")) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.Rounded.Close, t("Chiudi")) }
                 Text(
                     when {
                         isNew -> t("Nuovo evento")
@@ -780,7 +782,7 @@ fun EventEditorScreen(nav: NavHostController, id: String, date: Long) {
                             }
                             OutlinedButton(onClick = {
                                 Graph.scope.launch { Graph.messenger.respondInvite(e.id, false) }
-                                nav.popBackStack()
+                                nav.back()
                             }, shape = CircleShape, modifier = Modifier.weight(1f)) { Text(t("Non posso")) }
                         }
                     }
@@ -857,7 +859,7 @@ fun EventEditorScreen(nav: NavHostController, id: String, date: Long) {
                     if (!(com.monolith.app.kids.Kids.isKid && !com.monolith.app.kids.Kids.rules.value.agendaEdit))
                         loaded?.let { e -> Graph.scope.launch { Graph.messenger.deleteEvent(e) } }
                     confirmDelete = false
-                    nav.popBackStack()
+                    nav.back()
                 }) { Text(t("Elimina")) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("Annulla")) } },

@@ -1,11 +1,13 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -206,7 +208,7 @@ fun VideoViewer(nav: NavHostController, path: String) {
             },
             modifier = Modifier.fillMaxSize().padding(vertical = 40.dp),
         )
-        IconButton(onClick = { nav.popBackStack() }, modifier = Modifier.statusBarsPadding().padding(8.dp)) {
+        IconButton(onClick = { nav.back() }, modifier = Modifier.statusBarsPadding().padding(8.dp)) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro"), tint = Color.White)
         }
     }
@@ -259,7 +261,7 @@ fun ThreadScreen(nav: NavHostController, conv: String, root: String) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
                 Column(Modifier.weight(1f)) {
                     Text(title.ifBlank { t("Thread") }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(when (replies.size) { 0 -> t("Nessuna risposta"); 1 -> t("1 risposta"); else -> t("{0} risposte", replies.size) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -332,7 +334,7 @@ fun ForumScreen(nav: NavHostController, conv: String, s: Shard, r: ShardRoom) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
                 Column(Modifier.weight(1f)) {
                     Text("#" + r.name, style = MaterialTheme.typography.titleMedium)
                     Text(s.emoji + " " + s.name + " · " + t("Forum"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -606,4 +608,28 @@ internal fun copyMessages(ctx: android.content.Context, list: List<Message>, nam
     }
     ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("msgs", text))
     Toast.makeText(ctx, t("Copiato"), Toast.LENGTH_SHORT).show()
+}
+
+
+/** the translation of a message, under its text: tap to go back to the original */
+@Composable
+internal fun TranslationUnder(id: String, ink: androidx.compose.ui.graphics.Color) {
+    val tr = com.monolith.app.net.Translate.shown[id]
+    val busy = com.monolith.app.net.Translate.working[id] == true
+    if (tr == null && !busy) return
+    Column(Modifier.padding(top = 6.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.18f)))
+        Spacer(Modifier.height(6.dp))
+        if (tr == null) {
+            Text(t("Traduco…"), color = ink.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+        } else {
+            Text(tr.text, color = ink, style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                t("Tradotto da: {0}", com.monolith.app.net.Translate.nameOf(tr.from)) + "  ·  " + t("Originale"),
+                color = ink.copy(alpha = 0.65f), style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.clickable { com.monolith.app.net.Translate.hide(id) },
+            )
+        }
+    }
 }

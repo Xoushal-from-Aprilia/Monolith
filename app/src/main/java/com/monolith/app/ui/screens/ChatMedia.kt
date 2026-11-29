@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -84,14 +85,14 @@ fun ChatMediaScreen(nav: NavHostController, conv: String, search: Boolean) {
     val files = all.filter { it.kind == "file" && it.mediaPath != null }
     val tabs = listOf(t("Foto e video") + " · " + visual.size, t("Vocali") + " · " + voices.size, t("Link") + " · " + links.size, t("File") + " · " + files.size, t("Cerca"))
     fun open(m: Message) {
-        nav.popBackStack()
+        nav.back()
         nav.navigate(Routes.chat(conv, m.id)) { launchSingleTop = true }
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+                    IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
                     Text(t("Media, link e file"), style = MaterialTheme.typography.titleMedium)
                 }
                 SecondaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 12.dp, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {

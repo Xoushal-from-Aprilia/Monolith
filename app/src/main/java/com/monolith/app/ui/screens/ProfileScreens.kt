@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import androidx.compose.ui.draw.drawBehind
 
 import android.content.Context
@@ -225,7 +226,7 @@ fun ProfileScreen(nav: NavHostController, pk: String) {
         Box(Modifier.fillMaxWidth().height(topInset + 214.dp)) {
             com.monolith.app.ui.components.CoverArt(cover, Modifier.fillMaxWidth().height(topInset + 156.dp))
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                CoverButton { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) } }
+                CoverButton { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) } }
                 Spacer(Modifier.weight(1f))
                 if (mine) {
                     Surface(
@@ -542,12 +543,12 @@ fun StoryViewer(nav: NavHostController, pk: String) {
     var paused by remember { mutableStateOf(false) }
 
     if (list != null && list.isEmpty()) {
-        LaunchedEffect(Unit) { nav.popBackStack() }
+        LaunchedEffect(Unit) { nav.back() }
         return
     }
     val items = list ?: return
     val cur = items[index.coerceIn(0, items.lastIndex)]
-    fun next() { if (index < items.lastIndex) index++ else nav.popBackStack() }
+    fun next() { if (index < items.lastIndex) index++ else nav.back() }
     fun prev() { if (index > 0) index-- }
     var lastId by remember { mutableStateOf("") }
     val curEx = remember(cur.id, cur.extra) { runCatching { org.json.JSONObject(cur.extra ?: "{}") }.getOrDefault(org.json.JSONObject()) }
@@ -626,7 +627,7 @@ fun StoryViewer(nav: NavHostController, pk: String) {
                 if (pk == myPub) {
                     IconButton(onClick = { scope.launch { Graph.messenger.deleteForEveryone(cur) } }) { Icon(Icons.Rounded.DeleteOutline, t("Elimina"), tint = Color.White) }
                 }
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = Color.White) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = Color.White) }
             }
         }
     }

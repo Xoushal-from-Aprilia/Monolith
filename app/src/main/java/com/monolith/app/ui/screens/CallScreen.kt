@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -153,7 +154,7 @@ fun routeIcon(kind: RouteKind?): ImageVector = when (kind) {
 @Composable
 fun CallScreen(nav: NavHostController) {
     val st by Graph.calls.state.collectAsState()
-    LaunchedEffect(st.phase) { if (st.phase == CallPhase.IDLE) nav.popBackStack() }
+    LaunchedEffect(st.phase) { if (st.phase == CallPhase.IDLE) nav.back() }
     CallContent(st)
 }
 

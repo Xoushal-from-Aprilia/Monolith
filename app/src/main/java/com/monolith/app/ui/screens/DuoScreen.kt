@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -119,7 +120,7 @@ private fun decodeThumb(b64: String): ImageBitmap? = runCatching {
 /** two phones side by side, one screen */
 @Composable
 fun DuoScreen(nav: NavHostController, pk: String) {
-    if (!com.monolith.app.ui.components.featureOn("duo")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Schermo unito")) { nav.popBackStack() }; return }
+    if (!com.monolith.app.ui.components.featureOn("duo")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Schermo unito")) { nav.back() }; return }
     val ctx = LocalContext.current
     val st by Duo.state.collectAsState()
     val friend by remember(pk) { Graph.db.friends().observe(pk) }.collectAsState(initial = null)
@@ -251,7 +252,7 @@ fun DuoScreen(nav: NavHostController, pk: String) {
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Schermo unito"), color = INK, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = INK) }
+                IconButton(onClick = { nav.back() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = INK) }
             }
             Text(
                 when {

@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.net.Uri
@@ -131,7 +132,7 @@ private class Pen {
 
 @Composable
 fun BoardScreen(nav: NavHostController, conv: String) {
-    if (!com.monolith.app.ui.components.featureOn("board")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Lavagna condivisa")) { nav.popBackStack() }; return }
+    if (!com.monolith.app.ui.components.featureOn("board")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Lavagna condivisa")) { nav.back() }; return }
     val ctx = LocalContext.current
     val myPub = Graph.identity.keys?.pub ?: ""
     val all by Boards.strokes.collectAsState()
@@ -176,7 +177,7 @@ fun BoardScreen(nav: NavHostController, conv: String) {
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             Column(Modifier.weight(1f)) {
                 Text(t("Lavagna condivisa"), style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -258,7 +259,7 @@ fun BoardScreen(nav: NavHostController, conv: String) {
                     Graph.profileExtras.inc("drawings")
                     runCatching { f.delete() }
                 }
-                nav.popBackStack()
+                nav.back()
             },
             enabled = strokes.isNotEmpty() && !sending,
             shape = CircleShape,
@@ -305,7 +306,7 @@ fun OnceViewer(nav: NavHostController, id: String) {
             Text(t("Questa foto è già stata aperta"), color = Color.White, modifier = Modifier.align(Alignment.Center))
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = Color.White) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.Rounded.Close, t("Chiudi"), tint = Color.White) }
             Text(t("Si vede una volta sola"), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
         }
     }

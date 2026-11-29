@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -199,7 +200,7 @@ fun DiaryScreen(nav: NavHostController) {
     val byDay = visits.sortedByDescending { it.start }.groupBy { Fmt.startOfDay(it.start) }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             Text(t("Diario dei luoghi"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {

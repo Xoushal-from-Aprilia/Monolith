@@ -75,7 +75,7 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
         /** Monolith reads the announcement in "news", Monolith Kids in "kn": the developer writes each one apart */
         private val NEWS_KEY = if (BuildConfig.KIDS) "kn" else "news"
         /** the features the developer can turn off from the dashboard, if one of them misbehaves */
-        val FEATURES = listOf("concert", "duo", "games", "board", "music", "highfive", "weather", "nearby", "invites")
+        val FEATURES = listOf("concert", "duo", "games", "board", "music", "highfive", "weather", "nearby", "invites", "translate", "groupmonth", "missions")
 
         /** -1, 0, 1 comparing dotted versions like 2.4.0 */
         fun compare(a: String, b: String): Int {

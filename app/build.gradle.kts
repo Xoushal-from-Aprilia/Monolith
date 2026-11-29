@@ -140,6 +140,9 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("com.google.zxing:core:3.5.3")
+    // translating a message on the phone: the language is recognised here, each language is downloaded once
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("com.google.mlkit:language-id:17.0.6")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0") { isTransitive = false }
 
     // screenshots of the screens on the JVM (CI only, see Shots.kt)

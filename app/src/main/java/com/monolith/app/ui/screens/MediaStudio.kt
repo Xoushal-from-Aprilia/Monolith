@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -208,8 +209,11 @@ fun applyFilter(src: Bitmap, f: PhotoFilter): Bitmap {
 @Composable
 fun PhotoEditScreen(nav: NavHostController) {
     val ctx = LocalContext.current
-    val uri = PendingPhoto.uri
-    val conv = PendingPhoto.conv
+    // read once: the photo is cleared when it is sent, while this screen is still leaving, and reading it again
+    // here would make the screen go back a second time and close the chat below
+    val uri = remember { PendingPhoto.uri }
+    val conv = remember { PendingPhoto.conv }
+    val once = remember { PendingPhoto.once }
     val isStory = conv == null
     val bmp by produceState<Bitmap?>(null, uri) { value = uri?.let { u -> withContext(Dispatchers.IO) { decode(ctx, u, 1600) } } }
     val thumb by produceState<Bitmap?>(null, bmp) { value = bmp?.let { b -> withContext(Dispatchers.Default) { Bitmap.createScaledBitmap(b, 160, (160f * b.height / b.width).toInt().coerceAtLeast(1), true) } } }
@@ -220,14 +224,14 @@ fun PhotoEditScreen(nav: NavHostController) {
     var busy by remember { mutableStateOf(false) }
 
     if (uri == null) {
-        LaunchedEffect(Unit) { nav.popBackStack() }
+        LaunchedEffect(Unit) { nav.back() }
         return
     }
     Column(Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro"), tint = Color.White) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro"), tint = Color.White) }
             Text(
-                if (isStory) t("Nuova storia") else if (PendingPhoto.once) t("Foto a vista unica") else t("Foto"),
+                if (isStory) t("Nuova storia") else if (once) t("Foto a vista unica") else t("Foto"),
                 color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
             )
             if (isStory) {
@@ -283,7 +287,7 @@ fun PhotoEditScreen(nav: NavHostController) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!PendingPhoto.once) {
+            if (!once) {
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 16.dp, vertical = 12.dp)) {
                     androidx.compose.foundation.text.BasicTextField(
                         caption, { caption = it.take(300) },
@@ -306,7 +310,6 @@ fun PhotoEditScreen(nav: NavHostController) {
                     val cap = caption
                     val mu = music?.json()
                     val reply = PendingPhoto.reply
-                    val once = PendingPhoto.once
                     Graph.scope.launch {
                         val out = File(ctx.cacheDir, "edit-${now()}.jpg")
                         val ok = withContext(Dispatchers.Default) {
@@ -322,7 +325,7 @@ fun PhotoEditScreen(nav: NavHostController) {
                         runCatching { out.delete() }
                     }
                     PendingPhoto.uri = null
-                    nav.popBackStack()
+                    nav.back()
                 },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.AutoMirrored.Rounded.Send, t("Invia"), tint = Color.Black) }

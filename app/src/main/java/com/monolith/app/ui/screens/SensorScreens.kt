@@ -1,5 +1,6 @@
 package com.monolith.app.ui.screens
 
+import com.monolith.app.ui.back
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -152,7 +153,7 @@ fun CompassScreen(nav: NavHostController, pk: String) {
     val ink = MaterialTheme.colorScheme.onBackground
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             Text(t("Bussola"), style = MaterialTheme.typography.titleLarge)
         }
         Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -215,7 +216,7 @@ fun CompassScreen(nav: NavHostController, pk: String) {
 
 @Composable
 fun HighFiveScreen(nav: NavHostController) {
-    if (!com.monolith.app.ui.components.featureOn("highfive")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Batti cinque")) { nav.popBackStack() }; return }
+    if (!com.monolith.app.ui.components.featureOn("highfive")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Batti cinque")) { nav.back() }; return }
     val ctx = LocalContext.current
     val matches by HighFive.matches.collectAsState()
     val bumps by HighFive.bumps.collectAsState()
@@ -264,7 +265,7 @@ fun HighFiveScreen(nav: NavHostController) {
     val ink = MaterialTheme.colorScheme.onBackground
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
+            IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Indietro")) }
             Text(t("Batti cinque"), style = MaterialTheme.typography.titleLarge)
         }
         Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {

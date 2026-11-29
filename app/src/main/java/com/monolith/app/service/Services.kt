@@ -171,7 +171,13 @@ object ReminderScheduler {
         // a birthday today that nobody announced yet (phone was off at nine)
         if (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) >= 9) BirthdayAlarm.fire(ctx)
         WeeklyAlarm.schedule(ctx)
+        MonthAlarm.schedule(ctx)
         com.monolith.app.core.AutoBackup.schedule(ctx)
+        // first of the month and the groups' month didn't go out (phone off at ten)
+        val cm = java.util.Calendar.getInstance()
+        if (cm.get(java.util.Calendar.DAY_OF_MONTH) == 1 && cm.get(java.util.Calendar.HOUR_OF_DAY) >= com.monolith.app.net.GroupMonth.HOUR) {
+            com.monolith.app.net.GroupMonth.announce(ctx)
+        }
         // Sunday evening and the recap didn't go out (phone off at six)
         val c = java.util.Calendar.getInstance()
         if (c.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SUNDAY && c.get(java.util.Calendar.HOUR_OF_DAY) >= WeeklyAlarm.HOUR) {
@@ -225,6 +231,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_WEEK = "monolith.reminder.WEEK"
         const val ACTION_BACKUP = "monolith.reminder.BACKUP"
         const val ACTION_MSG = "monolith.reminder.MSG"
+        const val ACTION_MONTH = "monolith.reminder.MONTH"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -237,6 +244,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 when {
                     action == ACTION_BIRTHDAYS -> BirthdayAlarm.fire(context)
                     action == ACTION_WEEK -> WeeklyAlarm.fire(context)
+                    action == ACTION_MONTH -> MonthAlarm.fire(context)
                     action == ACTION_BACKUP -> com.monolith.app.core.AutoBackup.run(context)
                     action.startsWith(ACTION_SEND) && id != null -> ScheduledSender.fire(id)
                     action.startsWith(ACTION_MSG) && id != null -> MessageReminders.fire(id)
@@ -408,6 +416,25 @@ object WeeklyAlarm {
 
     suspend fun fire(ctx: Context) {
         com.monolith.app.net.Weekly.announce(ctx)
+        schedule(ctx)
+    }
+}
+
+/** the first day of each month, mid-morning: the month of the liveliest groups */
+object MonthAlarm {
+    fun schedule(ctx: Context) {
+        val c = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.DAY_OF_MONTH, 1)
+            set(java.util.Calendar.HOUR_OF_DAY, com.monolith.app.net.GroupMonth.HOUR); set(java.util.Calendar.MINUTE, 7); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+            if (timeInMillis <= now()) add(java.util.Calendar.MONTH, 1)
+        }
+        val i = Intent(ctx, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_MONTH)
+        val pi = PendingIntent.getBroadcast(ctx, 9093, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        runCatching { ctx.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, c.timeInMillis, pi) }
+    }
+
+    suspend fun fire(ctx: Context) {
+        com.monolith.app.net.GroupMonth.announce(ctx)
         schedule(ctx)
     }
 }

@@ -273,6 +273,15 @@ class Notifier(private val ctx: Context) {
     fun kidPairNo(child: String) =
         simple(("kpn$child").hashCode(), t("Collegamento rifiutato"), t("Sul telefono di {0} hanno risposto che non sei il genitore.", child), "🔒", openApp(18) { putExtra(EXTRA_TAB, 5) })
 
+    /** Monolith Kids: a child says a mission is done, the parent confirms */
+    fun kidMissionDone(childPk: String, child: String, mission: String) =
+        simple(("kmd$childPk$mission").hashCode(), t("{0} ha finito una missione", child), mission + " · " + t("Tocca per confermare"), "⭐",
+            openApp(("kmd$childPk").hashCode()) { putExtra(EXTRA_ROUTE, "kidmissions/$childPk") })
+
+    /** Monolith Kids, on the child's phone: missions and stars */
+    fun missionNews(key: String, title: String, text: String) =
+        simple(("mn$key").hashCode(), title, text, "⭐", openApp(("mn$key").hashCode()) { putExtra(EXTRA_ROUTE, "missions") })
+
     /** Monolith Kids: a child would like to add someone */
     fun kidAsk(child: String, who: String, emoji: String) =
         simple(("ka$child$who").hashCode(), t("{0} vuole aggiungere {1}", child, who), t("Apri Monolith Kids per approvare o rifiutare"), emoji, openApp(14) { putExtra(EXTRA_TAB, 5) })
@@ -497,6 +506,11 @@ class Notifier(private val ctx: Context) {
     }
 
     /** Sunday evening: the recap of the week is ready */
+    /** the month of a group is ready */
+    fun groupMonth(gid: String, title: String, text: String) {
+        simple(("gm$gid").hashCode(), title, text, "🗿", openApp(("gm$gid").hashCode()) { putExtra(EXTRA_ROUTE, "groupmonth/" + android.net.Uri.encode(gid) + "?m=1") })
+    }
+
     fun weekly(title: String, text: String) {
         simple(7070, title, text, "✨", openApp(20) { putExtra(EXTRA_ROUTE, "wrapped") })
     }
