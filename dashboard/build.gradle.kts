@@ -20,7 +20,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "1.4.0"
+        versionName = "1.5.0"
     }
 
     sourceSets["main"].java.srcDir(shared)
@@ -60,6 +60,10 @@ android {
             all {
                 it.systemProperty("roborazzi.test.record", "true")
                 it.maxHeapSize = "2g"
+                System.getenv("ROBOLECTRIC_DIR")?.let { dir ->
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", dir)
+                }
             }
         }
     }

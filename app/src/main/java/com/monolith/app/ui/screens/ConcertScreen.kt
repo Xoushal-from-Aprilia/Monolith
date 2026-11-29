@@ -105,6 +105,7 @@ private fun PartChip(part: Concert.Part) {
 /** phones that play a song together, one part each */
 @Composable
 fun ConcertScreen(nav: NavHostController, conv: String) {
+    if (!com.monolith.app.ui.components.featureOn("concert")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Concerto")) { nav.popBackStack() }; return }
     val st by Concert.state.collectAsState()
     val people by remember { Graph.db.friends().all() }.collectAsState(initial = emptyList())
     val kidRules by Kids.rules.collectAsState()

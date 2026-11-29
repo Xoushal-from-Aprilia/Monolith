@@ -131,6 +131,7 @@ private class Pen {
 
 @Composable
 fun BoardScreen(nav: NavHostController, conv: String) {
+    if (!com.monolith.app.ui.components.featureOn("board")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Lavagna condivisa")) { nav.popBackStack() }; return }
     val ctx = LocalContext.current
     val myPub = Graph.identity.keys?.pub ?: ""
     val all by Boards.strokes.collectAsState()

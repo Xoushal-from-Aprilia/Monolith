@@ -215,6 +215,7 @@ fun CompassScreen(nav: NavHostController, pk: String) {
 
 @Composable
 fun HighFiveScreen(nav: NavHostController) {
+    if (!com.monolith.app.ui.components.featureOn("highfive")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Batti cinque")) { nav.popBackStack() }; return }
     val ctx = LocalContext.current
     val matches by HighFive.matches.collectAsState()
     val bumps by HighFive.bumps.collectAsState()

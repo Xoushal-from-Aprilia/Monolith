@@ -295,12 +295,13 @@ fun EventExtras(eventId: String?, start: Long, allDay: Boolean) {
         }
     }
     val where = place ?: remember { Weather.here(ctx) }
-    val fc by produceState<Forecast?>(null, where, start, allDay) {
+    val weatherOn = com.monolith.app.ui.components.featureOn("weather")
+    val fc by produceState<Forecast?>(null, where, start, allDay, weatherOn) {
         value = null
-        if (where != null) value = Weather.forecast(where, start, !allDay)
+        if (where != null && weatherOn) value = Weather.forecast(where, start, !allDay)
     }
     val days = Countdowns.daysTo(start)
-    if (start >= Fmt.startOfDay(now()) && days <= 15) {
+    if (weatherOn && start >= Fmt.startOfDay(now()) && days <= 15) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).bounceClick(0.98f) { pickPlace = true }, verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.WbSunny, null, Modifier.size(22.dp))
             Spacer(Modifier.width(18.dp))

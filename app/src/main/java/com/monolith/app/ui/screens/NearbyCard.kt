@@ -32,6 +32,7 @@ import com.monolith.app.core.t
 /** "Friend nearby" switch in a friend's profile: works only when both of you turn it on. */
 @Composable
 fun NearbyCard(pk: String, name: String) {
+    if (!com.monolith.app.ui.components.featureOn("nearby")) return
     val ctx = LocalContext.current
     val mine by Graph.nearby.mine.collectAsState()
     val theirs by Graph.nearby.theirs.collectAsState()

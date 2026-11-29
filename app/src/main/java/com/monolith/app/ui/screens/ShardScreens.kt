@@ -488,7 +488,7 @@ fun ShardBody(nav: NavHostController, id: String, embedded: Boolean) {
                 Text(t("Nessun evento in programma."), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(upcoming, key = { "e" + it.id }) { e -> ShardEventCard(s, e, byPk, me) }
-            if (!s.open && !com.monolith.app.kids.Kids.edition && (canManage || s.link.isNotBlank())) item(key = "link") {
+            if (!s.open && !com.monolith.app.kids.Kids.edition && com.monolith.app.ui.components.featureOn("invites") && (canManage || s.link.isNotBlank())) item(key = "link") {
                 LinkCard(
                     link = s.link.takeIf { it.isNotBlank() }?.let { com.monolith.app.net.Invites.linkFor(it) },
                     isAdmin = canManage, approve = s.approve, qr = qr,

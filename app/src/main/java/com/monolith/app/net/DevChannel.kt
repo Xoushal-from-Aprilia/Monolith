@@ -46,6 +46,8 @@ data class DevState(
     val deleted: Map<String, String> = emptyMap(),
     /** phones blocked by the developer (anonymous codes, see DeviceId), with the reason */
     val devices: Map<String, String> = emptyMap(),
+    /** features the developer turned off for a while (see [DevChannel.FEATURES]) */
+    val off: Set<String> = emptySet(),
 )
 
 /**
@@ -70,6 +72,10 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
         /** while there is no key, look again soon: the developer may add it at any moment */
         private const val NO_KEY_TTL = 15 * 60_000L
         private const val DOC_EVERY = 3 * 3_600_000L
+        /** Monolith reads the announcement in "news", Monolith Kids in "kn": the developer writes each one apart */
+        private val NEWS_KEY = if (BuildConfig.KIDS) "kn" else "news"
+        /** the features the developer can turn off from the dashboard, if one of them misbehaves */
+        val FEATURES = listOf("concert", "duo", "games", "board", "music", "highfive", "weather", "nearby", "invites")
 
         /** -1, 0, 1 comparing dotted versions like 2.4.0 */
         fun compare(a: String, b: String): Int {
@@ -98,6 +104,8 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
     val devKey: String get() = sp.getString("key", "") ?: ""
     /** blocked or deleted by the developer: nobody hears from them any more */
     fun isBlocked(pk: String) = pk in _state.value.blocked || pk in _state.value.deleted
+    /** a feature the developer turned off for now */
+    fun isOff(feature: String) = feature in _state.value.off
     private val notice = ctx.getSharedPreferences("dev_notice", Context.MODE_PRIVATE)
 
     /** this phone is blocked: the reason (maybe empty), or null */
@@ -385,8 +393,9 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
     }
 
     private fun parse(o: JSONObject): DevState {
-        val n = o.optJSONObject("news")
+        val n = o.optJSONObject(NEWS_KEY)
         val l = o.optJSONObject("latest")
+        val off = o.optJSONArray("off")
         val b = o.optJSONArray("blocked")
         val v = o.optJSONArray("verified")
         val del = o.optJSONArray("deleted")
@@ -413,6 +422,7 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
                 val d = e.optString("d").lowercase().takeIf { it.length == 32 } ?: return@mapNotNull null
                 d to e.optString("why").take(500)
             }.toMap(),
+            off = (0 until (off?.length() ?: 0)).mapNotNull { off?.optString(it)?.takeIf { f -> f.isNotBlank() && f.length <= 30 } }.toSet(),
         )
     }
 
@@ -424,13 +434,14 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
             .put("verified", JSONArray(s.verified.map { (pk, v) -> JSONObject().put("pk", pk).put("t", v.title).put("s", v.shape).put("c", v.color) }))
             .put("deleted", JSONArray(s.deleted.map { (pk, why) -> JSONObject().put("pk", pk).put("why", why) }))
             .put("devices", JSONArray(s.devices.map { (d, why) -> JSONObject().put("d", d).put("why", why) }))
-        s.news?.let { o.put("news", JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("link", it.link)) }
+            .put("off", JSONArray(s.off.toList()))
+        s.news?.let { o.put(NEWS_KEY, JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("link", it.link)) }
         sp.edit().putString("state", o.toString()).apply()
     }
 
     private fun load(): DevState = runCatching {
         val o = JSONObject(sp.getString("state", null) ?: return DevState())
-        parse(JSONObject().put("news", o.optJSONObject("news")).put("latest", JSONObject().put("version", o.optString("latest")).put("url", o.optString("url")).put("notes", o.optString("notes")))
+        parse(JSONObject().put(NEWS_KEY, o.optJSONObject(NEWS_KEY)).put("off", o.optJSONArray("off")).put("latest", JSONObject().put("version", o.optString("latest")).put("url", o.optString("url")).put("notes", o.optString("notes")))
             .put("min", o.optString("min")).put("blocked", o.optJSONArray("blocked")).put("verified", o.optJSONArray("verified"))
             .put("deleted", o.optJSONArray("deleted")).put("devices", o.optJSONArray("devices"))).copy(active = o.optBoolean("active"))
     }.getOrDefault(DevState())
@@ -443,15 +454,39 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
         return runCatching { Graph.messenger.sendStored(key, payload, ttl = 30L * 86400) != null }.onFailure { Log.w(tag, "send failed", it) }.getOrDefault(false)
     }
 
-    /** once a day: this phone's anonymous codes and model, so that the developer can block the phone */
+    /**
+     * Once a day, and at once when something here changes: this phone's anonymous codes and model (so that the
+     * developer can block the phone), the name and the picture of the account, and in Monolith Kids whether it is
+     * a parent or a child and which accounts make up the family, so that the developer can help a family and
+     * find its accounts. Never messages, places or contacts.
+     */
     private suspend fun sendHello() {
-        if (System.currentTimeMillis() - sp.getLong("hello_at", 0) < 20 * 3_600_000L) return
+        val kids = com.monolith.app.kids.Kids
+        val p = Graph.identity.profile.value
+        val role = when {
+            !BuildConfig.KIDS -> ""
+            kids.isParent -> "parent"
+            kids.isKid -> "kid"
+            else -> ""
+        }
+        val parent = if (role == "kid") kids.parent.value?.pk.orEmpty() else ""
+        val children = if (role == "parent") kids.children.value.map { it.pk }.sorted() else emptyList()
+        val sig = listOf(BuildConfig.VERSION_NAME, role, parent, children.joinToString(","), p?.displayName.orEmpty(), p?.emoji.orEmpty()).joinToString("|")
+        val changed = sig != sp.getString("hello_sig", "")
+        if (!changed && System.currentTimeMillis() - sp.getLong("hello_at", 0) < 20 * 3_600_000L) return
         val codes = withContext(Dispatchers.IO) { DeviceId.codes(ctx) }
         val ok = sendToDev(
             JSONObject().put("k", "hello").put("d", JSONArray(codes)).put("m", DeviceId.model)
-                .put("a", android.os.Build.VERSION.SDK_INT).put("e", if (BuildConfig.KIDS) "kids" else "monolith"),
+                .put("a", android.os.Build.VERSION.SDK_INT).put("e", if (BuildConfig.KIDS) "kids" else "monolith")
+                .put("n", p?.displayName.orEmpty()).put("em", p?.emoji.orEmpty())
+                .put("j", Graph.identity.joined)
+                .apply {
+                    if (role.isNotBlank()) put("r", role)
+                    if (parent.isNotBlank()) put("pa", parent)
+                    if (children.isNotEmpty()) put("ch", JSONArray(children))
+                },
         )
-        if (ok) sp.edit().putLong("hello_at", System.currentTimeMillis()).apply()
+        if (ok) sp.edit().putLong("hello_at", System.currentTimeMillis()).putString("hello_sig", sig).apply()
     }
 
     /** reports an account (and optionally a Shard) to the developer */

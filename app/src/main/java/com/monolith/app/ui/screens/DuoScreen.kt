@@ -119,6 +119,7 @@ private fun decodeThumb(b64: String): ImageBitmap? = runCatching {
 /** two phones side by side, one screen */
 @Composable
 fun DuoScreen(nav: NavHostController, pk: String) {
+    if (!com.monolith.app.ui.components.featureOn("duo")) { com.monolith.app.ui.components.FeatureOffScreen(com.monolith.app.core.t("Schermo unito")) { nav.popBackStack() }; return }
     val ctx = LocalContext.current
     val st by Duo.state.collectAsState()
     val friend by remember(pk) { Graph.db.friends().observe(pk) }.collectAsState(initial = null)

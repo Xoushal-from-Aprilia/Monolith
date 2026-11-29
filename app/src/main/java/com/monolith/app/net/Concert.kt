@@ -404,7 +404,7 @@ object Concert {
     private fun allowed() = !(com.monolith.app.kids.Kids.isKid && !com.monolith.app.kids.Kids.rules.value.games)
 
     suspend fun onSignal(conv: String, from: String, p: JSONObject) {
-        if (!allowed()) return
+        if (!allowed() || Graph.dev.isOff("concert")) return
         val s = _state.value
         val here = s.conv == conv
         val mine = me()

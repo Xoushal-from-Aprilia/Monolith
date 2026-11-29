@@ -101,6 +101,7 @@ import com.monolith.app.net.ReplyRef
 import com.monolith.app.net.Stories
 import com.monolith.app.ui.components.MonoDialog
 import com.monolith.app.ui.components.MonoSheet
+import com.monolith.app.ui.components.FeatureOffSheet
 import com.monolith.app.ui.components.bounceClick
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -391,6 +392,7 @@ fun MusicChip(s: Song, modifier: Modifier = Modifier, onRemove: (() -> Unit)? = 
 
 @Composable
 fun MusicPickerSheet(onDismiss: () -> Unit, onPick: (Song) -> Unit) {
+    if (!com.monolith.app.ui.components.featureOn("music")) { FeatureOffSheet(onDismiss); return }
     var q by remember { mutableStateOf("") }
     var playing by remember { mutableStateOf<String?>(null) }
     val player = remember { arrayOfNulls<MediaPlayer>(1) }

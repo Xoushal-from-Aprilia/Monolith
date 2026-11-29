@@ -462,6 +462,14 @@ private class Release(val version: String, val date: String, val notes: List<Str
 
 private val JOURNAL = listOf(
     Release(
+        "2.9.1", "2026-11-29",
+        listOf(
+            "Se una funzione dà problemi, lo sviluppatore può spegnerla per un po' senza una nuova versione: chi la apre legge che tornerà presto, e torna da sola",
+            "Una volta al giorno l'app dice allo sviluppatore il nome e l'immagine dell'account, oltre al modello del telefono; in Monolith Kids anche chi è genitore e chi è bambino nella famiglia, per poter aiutare le famiglie. Mai messaggi, posizioni o contatti",
+            "Monolith Kids ha i suoi annunci dello sviluppatore, separati da quelli di Monolith",
+        ),
+    ),
+    Release(
         "2.9.0", "2026-11-28",
         listOf(
             "Schermo unito: metti due telefoni uno accanto all'altro, passa il dito da uno schermo all'altro e diventano un solo schermo, con una foto della chat su tutti e due",

@@ -343,7 +343,8 @@ fun FunSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
                 Triple("dice2", "🎲", t("Due dadi")),
                 Triple("coin", "🪙", t("Testa o croce")),
                 Triple("board", "🎨", t("Lavagna condivisa")),
-            )
+            ).filter { (id, _, _) -> if (id == "board") com.monolith.app.ui.components.featureOn("board") else com.monolith.app.ui.components.featureOn("games") }
+            if (items.isEmpty()) Text(t("Giochi e lavagna sono spenti per ora."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), maxItemsInEachRow = 3) {
                 items.forEach { (id, e, label) ->
                     Column(

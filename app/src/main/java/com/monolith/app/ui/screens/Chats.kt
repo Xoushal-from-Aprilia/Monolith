@@ -412,7 +412,7 @@ fun ChatListScreen(nav: NavHostController) {
                         Text(t("Appunti, link e foto che restano solo sul tuo telefono"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (!com.monolith.app.kids.Kids.edition) Row(
+                if (!com.monolith.app.kids.Kids.edition && com.monolith.app.ui.components.featureOn("invites")) Row(
                     Modifier.fillMaxWidth().bounceClick(0.98f) { newChat = false; pasteLink = true }.padding(horizontal = 24.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -827,10 +827,10 @@ fun ChatScreen(nav: NavHostController, conv: String, focus: String = "") {
                         }
                         DropdownMenuItem(text = { Text(t("Media, link e file")) }, leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, null) }, onClick = { menu = false; nav.navigate("media/" + Uri.encode(conv) + "?search=false") })
                         DropdownMenuItem(text = { Text(t("Cerca nella chat")) }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, onClick = { menu = false; nav.navigate("media/" + Uri.encode(conv) + "?search=true") })
-                        if (!isGroup && !isSelf && friend?.status == FriendStatus.FRIEND) {
+                        if (!isGroup && !isSelf && friend?.status == FriendStatus.FRIEND && com.monolith.app.ui.components.featureOn("duo")) {
                             DropdownMenuItem(text = { Text(t("Schermo unito")) }, leadingIcon = { Icon(Icons.Rounded.Devices, null) }, onClick = { menu = false; nav.navigate("duo/$conv") })
                         }
-                        if ((!kidLimit || kidRules.games) && (isGroup && !isHub && !com.monolith.app.net.Shard.isHiddenGroup(conv.removePrefix("g:")) || (isRoom && !isHub))) {
+                        if (com.monolith.app.ui.components.featureOn("concert") && (!kidLimit || kidRules.games) && (isGroup && !isHub && !com.monolith.app.net.Shard.isHiddenGroup(conv.removePrefix("g:")) || (isRoom && !isHub))) {
                             DropdownMenuItem(text = { Text(t("Concerto")) }, leadingIcon = { Icon(Icons.Rounded.MusicNote, null) }, onClick = { menu = false; nav.navigate("concert/" + Uri.encode(conv)) })
                         }
                         if (!isSelf) DropdownMenuItem(text = { Text(t("Trillo")) }, leadingIcon = { Icon(Icons.Rounded.Vibration, null) }, onClick = {
@@ -1720,7 +1720,7 @@ internal fun MessageRow(
                         style = if (react) MaterialTheme.typography.displaySmall else MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(horizontal = 2.dp),
                     )
-                    com.monolith.app.net.Invites.findIn(m.text)?.let { secret -> InviteChip(secret, textColor) }
+                    com.monolith.app.net.Invites.findIn(m.text)?.takeIf { com.monolith.app.ui.components.featureOn("invites") }?.let { secret -> InviteChip(secret, textColor) }
                     if (!react) DateChip(m.text, textColor, onAddEvent)
                     MetaLine(m, textColor)
                 }

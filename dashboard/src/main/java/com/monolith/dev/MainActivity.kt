@@ -106,8 +106,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Amber = Color(0xFFF5C66A)
-private val Danger = Color(0xFFFF8A80)
+internal val Amber = Color(0xFFF5C66A)
+internal val Danger = Color(0xFFFF8A80)
+/** the colour of Monolith Kids, as on the site */
+internal val Coral = Color(0xFFF0604F)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -139,16 +141,16 @@ internal fun DevTheme(content: @Composable () -> Unit) {
 
 // ====================================================================== helpers
 
-private fun copy(ctx: Context, label: String, text: String) {
+internal fun copy(ctx: Context, label: String, text: String) {
     ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, text))
     Toast.makeText(ctx, "Copiato", Toast.LENGTH_SHORT).show()
 }
 
-private fun share(ctx: Context, text: String) {
+internal fun share(ctx: Context, text: String) {
     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 }
 
-private fun ago(sec: Long): String {
+internal fun ago(sec: Long): String {
     if (sec <= 0) return "—"
     val d = System.currentTimeMillis() / 1000 - sec
     return when {
@@ -160,22 +162,22 @@ private fun ago(sec: Long): String {
     }
 }
 
-private fun date(sec: Long) = if (sec <= 0) "—" else SimpleDateFormat("d MMM yyyy, HH:mm", Locale.ITALIAN).format(Date(sec * 1000))
+internal fun date(sec: Long) = if (sec <= 0) "—" else SimpleDateFormat("d MMM yyyy, HH:mm", Locale.ITALIAN).format(Date(sec * 1000))
 
 private fun grouped(hex: String) = hex.chunked(4).chunked(4).joinToString("\n") { it.joinToString(" ") }
 
 @Composable
-private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp), content = content)
 }
 
 @Composable
-private fun Label(text: String) {
+internal fun Label(text: String) {
     Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, letterSpacing = 1.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun Title(text: String, sub: String? = null, actions: @Composable () -> Unit = {}) {
+internal fun Title(text: String, sub: String? = null, actions: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(text, fontSize = 30.sp, fontWeight = FontWeight.Black)
@@ -366,11 +368,17 @@ internal fun MainScreen(start: Int = 0) {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                 listOf<Triple<String, ImageVector, Int>>(
                     Triple("Panoramica", Icons.Rounded.Insights, 0), Triple("Utenti", Icons.Rounded.People, 0),
+                    Triple("Kids", Icons.Rounded.People, 0),
                     Triple("Messaggi", Icons.Rounded.Inbox, unread), Triple("Pubblica", Icons.Rounded.Campaign, 0),
                 ).forEachIndexed { i, (label, icon, badge) ->
                     NavigationBarItem(
-                        selected = tab == i, onClick = { tab = i }, label = { Text(label) },
-                        icon = { BadgedBox(badge = { if (badge > 0) Badge(containerColor = Amber, contentColor = Color.Black) { Text("$badge") } }) { Icon(icon, label) } },
+                        selected = tab == i, onClick = { tab = i }, label = { Text(label, maxLines = 1) },
+                        icon = {
+                            BadgedBox(badge = { if (badge > 0) Badge(containerColor = Amber, contentColor = Color.Black) { Text("$badge") } }) {
+                                // Kids has its own drawn sign, in its colour
+                                if (i == 2) KidsMark(22, if (tab == 2) Coral else MaterialTheme.colorScheme.onSurfaceVariant) else Icon(icon, label)
+                            }
+                        },
                     )
                 }
             }
@@ -384,7 +392,8 @@ internal fun MainScreen(start: Int = 0) {
                 when (tab) {
                     0 -> OverviewTab()
                     1 -> UsersTab()
-                    2 -> InboxTab()
+                    2 -> KidsTab()
+                    3 -> InboxTab()
                     else -> PublishTab()
                 }
             }
@@ -433,7 +442,7 @@ internal fun LinkBanner() {
 
 @Composable
 internal fun OverviewTab() {
-    val users by Dev.users.collectAsState()
+    val allUsers by Dev.users.collectAsState()
     val loading by Dev.loading.collectAsState()
     val at by Dev.usersAt.collectAsState()
     val doc by Dev.doc.collectAsState()
@@ -442,6 +451,11 @@ internal fun OverviewTab() {
     val scope = rememberCoroutineScope()
     var keySheet by remember { mutableStateOf(false) }
     val now = System.currentTimeMillis() / 1000
+    // deleted accounts are gone: they do not count
+    val users = Dev.active(allUsers, doc)
+    var official by remember { mutableStateOf<String?>(null) }
+    var officialKids by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    LaunchedEffect(Unit) { if (!Dev.previewing) { official = Dev.officialVersion(); officialKids = Dev.officialKids() } }
     Column(Modifier.fillMaxSize()) {
         Title("Panoramica", if (at > 0) "Aggiornata " + ago(at / 1000) else "Caricamento…") {
             IconButton(onClick = { keySheet = true }) { Icon(Icons.Rounded.Key, "Chiave") }
@@ -487,6 +501,7 @@ internal fun OverviewTab() {
                     buckets.forEach { (l, n) -> RowBar(l, n, users.size) }
                 }
             }
+            item { KidsOverviewCard() }
             item {
                 Card {
                     Label("Versioni dell'app")
@@ -500,10 +515,15 @@ internal fun OverviewTab() {
                 Card {
                     Label("Cosa vedono le app adesso")
                     Spacer(Modifier.height(8.dp))
-                    StatusLine("Annuncio", if (doc.newsTitle.isNotBlank() || doc.newsBody.isNotBlank()) doc.newsTitle.ifBlank { doc.newsBody.take(40) } else "nessuno")
+                    StatusLine("Versione ufficiale", official ?: "—")
+                    StatusLine("Kids ufficiale", officialKids?.first ?: "—")
+                    StatusLine("Annuncio", if (doc.hasNews) doc.newsTitle.ifBlank { doc.newsBody.take(40) } else "nessuno")
+                    StatusLine("Annuncio Kids", if (doc.hasKidsNews) doc.kidsNewsTitle.ifBlank { doc.kidsNewsBody.take(40) } else "nessuno")
+                    StatusLine("Funzioni spente", if (doc.off.isEmpty()) "nessuna" else Dev.FEATURES.filter { it.first in doc.off }.joinToString { it.second.first })
                     StatusLine("Ultima versione", doc.latest.ifBlank { "non indicata" })
                     StatusLine("Versione minima", doc.min.ifBlank { "nessuna" })
                     StatusLine("Account bloccati", doc.blocked.size.toString())
+                    StatusLine("Account eliminati", doc.deleted.size.toString())
                     StatusLine("Account verificati", doc.verified.size.toString())
                     StatusLine("Messaggi da leggere", inbox.count { !it.read }.toString())
                     StatusLine("Pubblicato", if (doc.at > 0) date(doc.at) else "mai")
@@ -515,7 +535,7 @@ internal fun OverviewTab() {
 }
 
 @Composable
-private fun Stat(label: String, n: Int, modifier: Modifier) {
+internal fun Stat(label: String, n: Int, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp)) {
         Text("$n", fontSize = 34.sp, fontWeight = FontWeight.Black)
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -523,7 +543,7 @@ private fun Stat(label: String, n: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun StatusLine(label: String, value: String) {
+internal fun StatusLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -531,7 +551,7 @@ private fun StatusLine(label: String, value: String) {
 }
 
 @Composable
-private fun RowBar(label: String, n: Int, total: Int) {
+internal fun RowBar(label: String, n: Int, total: Int) {
     Column(Modifier.padding(vertical = 5.dp)) {
         Row { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text("$n", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.height(4.dp))
@@ -543,7 +563,7 @@ private fun RowBar(label: String, n: Int, total: Int) {
 }
 
 @Composable
-private fun Bars(values: List<Int>, modifier: Modifier) {
+internal fun Bars(values: List<Int>, modifier: Modifier) {
     val ink = MaterialTheme.colorScheme.primary
     val dim = MaterialTheme.colorScheme.surfaceContainerHighest
     val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
@@ -561,13 +581,28 @@ private fun Bars(values: List<Int>, modifier: Modifier) {
 
 @Composable
 internal fun UsersTab() {
-    val users by Dev.users.collectAsState()
+    val allUsers by Dev.users.collectAsState()
     val doc by Dev.doc.collectAsState()
     val loading by Dev.loading.collectAsState()
     val scope = rememberCoroutineScope()
     var q by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
     var open by remember { mutableStateOf<User?>(null) }
-    val shown = users.filter { q.isBlank() || it.username.contains(q.trim().removePrefix("@"), true) || it.name.contains(q.trim(), true) || it.pk.startsWith(q.trim().lowercase()) }
+    var write by remember { mutableStateOf(false) }
+    var official by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { if (!Dev.previewing) official = Dev.officialVersion() }
+    val now = System.currentTimeMillis() / 1000
+    // deleted accounts are not users any more: they stay only in Pubblica → Account eliminati
+    val users = Dev.active(allUsers, doc)
+    val filters = listOf<Pair<String, (User) -> Boolean>>(
+        "Tutti" to { _ -> true },
+        "Verificati" to { u -> u.pk in doc.verified },
+        "Bloccati" to { u -> u.pk in doc.blocked },
+        "Da aggiornare" to { u -> official?.let { o -> u.version.isBlank() || Dev.compareVersions(u.version, o) < 0 } ?: false },
+        "Nuovi" to { u -> u.joined > 0 && now - u.joined < 7 * 86400 },
+        "Inattivi" to { u -> now - u.lastSeen >= 30 * 86400 },
+    )
+    val shown = users.filter(filters[filter].second).filter { q.isBlank() || it.username.contains(q.trim().removePrefix("@"), true) || it.name.contains(q.trim(), true) || it.pk.startsWith(q.trim().lowercase()) }
     Column(Modifier.fillMaxSize()) {
         Title("Utenti", "${users.size} account · ${doc.blocked.size} bloccati") {
             if (loading) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
@@ -577,6 +612,15 @@ internal fun UsersTab() {
             q, { q = it }, placeholder = { Text("Cerca per nome o @utente") }, singleLine = true, leadingIcon = { Icon(Icons.Rounded.Search, null) },
             shape = CircleShape, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         )
+        Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            filters.forEachIndexed { i, (l, f) -> FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(if (i == 0) l else "$l · ${users.count(f)}") }) }
+        }
+        if (filter != 0 || q.isNotBlank()) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${shown.size} account", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            TextButton(enabled = shown.isNotEmpty(), onClick = { write = true }) {
+                Icon(Icons.Rounded.Mail, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text("Scrivi a questi")
+            }
+        }
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             items(shown, key = { it.pk }) { u ->
                 val blocked = u.pk in doc.blocked
@@ -600,10 +644,11 @@ internal fun UsersTab() {
         }
     }
     open?.let { u -> UserDialog(u) { open = null } }
+    if (write) BroadcastDialog(shown.map { it.pk }, if (filter == 0) "questi account" else filters[filter].first.lowercase()) { write = false }
 }
 
 @Composable
-private fun UserDialog(u: User, onDismiss: () -> Unit) {
+internal fun UserDialog(u: User, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val doc by Dev.doc.collectAsState()
     val inbox by Dev.inbox.collectAsState()
@@ -621,6 +666,10 @@ private fun UserDialog(u: User, onDismiss: () -> Unit) {
     var blockPhone by remember { mutableStateOf(false) }
     val ver = doc.verified[u.pk]
     val reports = inbox.filter { it.kind == "report" && it.about == u.pk }
+    val isKids = device?.isKids == true
+    // a parent's family: the children it lists and those that name it
+    val family = if (isKids && device?.role == "parent") (device!!.kids + devices.filter { it.value.parent == u.pk }.keys).distinct() else emptyList()
+    var deleteFamily by remember { mutableStateOf(false) }
     fun run(block: suspend () -> Int) { busy = true; scope.launch { val n = block(); busy = false; published(ctx, n) } }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -629,9 +678,15 @@ private fun UserDialog(u: User, onDismiss: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (deleted) Text("Account eliminato" + doc.deleted[u.pk]?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty(), color = Danger, style = MaterialTheme.typography.titleSmall)
                 else if (blocked) Text("Account bloccato", color = Danger, style = MaterialTheme.typography.titleSmall)
-                StatusLine("Utente", "@${u.username} #${u.tag}")
-                StatusLine("Versione", u.version.ifBlank { "prima della 2.4.0" })
-                StatusLine("Ultima apertura", date(u.lastSeen))
+                if (isKids) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                        KidsMark(16); Spacer(Modifier.width(6.dp)); Text("Monolith Kids · " + roleLabel(device), color = Coral, style = MaterialTheme.typography.titleSmall)
+                    }
+                    if (device?.role == "kid") StatusLine("Genitore", device!!.parent.takeIf { it.isNotBlank() }?.let { p -> devices[p]?.name?.ifBlank { null } ?: p.take(8) + "…" } ?: "non collegato")
+                    if (device?.role == "parent") StatusLine("Bambini", if (family.isEmpty()) "nessuno" else family.joinToString { k -> devices[k]?.name?.ifBlank { null } ?: k.take(6) + "…" })
+                } else StatusLine("Utente", "@${u.username} #${u.tag}")
+                StatusLine("Versione", (device?.version?.ifBlank { null } ?: u.version).ifBlank { if (isKids) "prima della 1.4.1" else "prima della 2.4.0" })
+                StatusLine(if (isKids) "Ultimo contatto" else "Ultima apertura", date(if (isKids) device!!.at else u.lastSeen))
                 StatusLine("Iscritto", if (u.joined > 0) date(u.joined) else "non noto")
                 StatusLine("Telefono", device?.let { it.model + if (it.sdk > 0) " · Android API ${it.sdk}" else "" } ?: "non ancora noto")
                 if (device != null) StatusLine("Codice telefono", device.codes.firstOrNull()?.take(10)?.plus("…") ?: "—")
@@ -643,7 +698,8 @@ private fun UserDialog(u: User, onDismiss: () -> Unit) {
                     Button(enabled = !busy && !deleted, onClick = { write = true }, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Rounded.Mail, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Scrivi un messaggio")
                     }
-                    OutlinedButton(enabled = !busy && !deleted, onClick = { verify = true }, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
+                    // Monolith Kids has no verified accounts
+                    if (!isKids) OutlinedButton(enabled = !busy && !deleted, onClick = { verify = true }, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
                         if (ver != null) { VerSymbol(ver, 16.dp); Spacer(Modifier.width(6.dp)) }
                         Text(if (ver == null) "Verifica l'account" else "Modifica la verifica")
                     }
@@ -660,6 +716,9 @@ private fun UserDialog(u: User, onDismiss: () -> Unit) {
                         enabled = !busy, onClick = { delete = true }, shape = CircleShape, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = Color.White),
                     ) { Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Elimina l'account") }
+                    if (!deleted && family.isNotEmpty()) OutlinedButton(enabled = !busy, onClick = { deleteFamily = true }, shape = CircleShape, modifier = Modifier.fillMaxWidth()) {
+                        Text("Elimina la famiglia (${family.size + 1} account)", color = Danger)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Codice account", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -689,6 +748,12 @@ private fun UserDialog(u: User, onDismiss: () -> Unit) {
         action = "Elimina", required = true,
         onDismiss = { delete = false },
     ) { why -> delete = false; run { Dev.deleteAccount(u.pk, why) } }
+    if (deleteFamily) ReasonDialog(
+        title = "Eliminare la famiglia di ${u.name}?",
+        body = "Il genitore e ${family.size} " + (if (family.size == 1) "bambino" else "bambini") + ": ogni app cancella tutto e mostra il motivo. Non si può annullare sui loro telefoni.",
+        action = "Elimina tutti", required = true,
+        onDismiss = { deleteFamily = false },
+    ) { why -> deleteFamily = false; run { Dev.deleteAccounts(listOf(u.pk) + family, why) } }
     if (blockPhone && device != null) ReasonDialog(
         title = "Bloccare il telefono di ${u.name}?",
         body = "${device.model}: Monolith smette di funzionare su quel telefono, con qualsiasi account, anche nuovo. Il motivo compare sullo schermo.",
@@ -699,7 +764,7 @@ private fun UserDialog(u: User, onDismiss: () -> Unit) {
 
 /** asks for the reason of a deletion or of a block */
 @Composable
-private fun ReasonDialog(title: String, body: String, action: String, required: Boolean, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+internal fun ReasonDialog(title: String, body: String, action: String, required: Boolean, onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var why by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -751,7 +816,7 @@ internal fun MessageDialog(pk: String, name: String, onDismiss: () -> Unit) {
     )
 }
 
-private fun published(ctx: Context, n: Int) {
+internal fun published(ctx: Context, n: Int) {
     Toast.makeText(ctx, if (n > 0) "Pubblicato ($n collegamenti)" else "Non pubblicato: controlla la connessione", Toast.LENGTH_SHORT).show()
 }
 
@@ -779,7 +844,7 @@ internal fun InboxTab() {
             listOf("Tutti", "Segnalazioni", "Verifiche", "Messaggi", "Inviati").forEachIndexed { i, l -> FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(l) }) }
         }
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(shown, key = { it.id }) { m -> MsgCard(m, onVerify = { verifyFor = m }, onReply = { replyTo = m }) { pk -> open = Dev.userOf(pk) ?: User(pk, "?", m.aboutName.ifBlank { "Sconosciuto" }, "🙂", "", "", 0, 0) } }
+            items(shown, key = { it.id }) { m -> MsgCard(m, onVerify = { verifyFor = m }, onReply = { replyTo = m }) { pk -> if (pk.isNotBlank()) open = Dev.userOf(pk) ?: User(pk, "?", m.aboutName.ifBlank { "Sconosciuto" }, "🙂", "", "", 0, 0) } }
             if (shown.isEmpty()) item { Text("Niente per ora", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
         }
     }
@@ -801,7 +866,9 @@ private fun MsgCard(m: Msg, onVerify: () -> Unit, onReply: () -> Unit = {}, onUs
             IconButton(onClick = { Dev.deleteMsg(m.id) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.Delete, "Elimina", Modifier.size(18.dp)) }
         }
         Spacer(Modifier.height(6.dp))
-        Text((if (m.kind == "out") "A " else "Da ") + (from?.let { "${it.name} (@${it.username})" } ?: m.from.take(8) + "…") + if (m.version.isNotBlank()) " · app ${m.version}" else "",
+        val kidsFrom = Dev.devices.collectAsState().value[m.from]?.isKids == true
+        Text((if (m.kind == "out") "A " else "Da ") + (if (m.from.isBlank()) m.aboutName else from?.let { if (it.username.isBlank()) it.name else "${it.name} (@${it.username})" } ?: m.from.take(8) + "…") +
+            (if (kidsFrom) " · Monolith Kids" else "") + if (m.version.isNotBlank()) " · app ${m.version}" else "",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable { onUser(m.from) })
         if (m.kind == "verify") {
             val doc by Dev.doc.collectAsState()
@@ -825,7 +892,7 @@ private fun MsgCard(m: Msg, onVerify: () -> Unit, onReply: () -> Unit = {}, onUs
             Spacer(Modifier.height(8.dp))
             Text(m.text, style = MaterialTheme.typography.bodyLarge)
         }
-        if (m.kind != "out") {
+        if (m.kind != "out" && m.from.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
             TextButton(onClick = onReply, contentPadding = PaddingValues(horizontal = 0.dp)) {
                 Icon(Icons.Rounded.Mail, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text("Rispondi")
@@ -851,13 +918,16 @@ internal fun PublishTab() {
     var busy by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf(false) }
     var editVer by remember { mutableStateOf<String?>(null) }
+    var alsoKids by rememberSaveable { mutableStateOf(false) }
     fun draft(clearNews: Boolean = false): Doc {
         val newsChanged = title != doc.newsTitle || body != doc.newsBody || link != doc.newsLink
-        return doc.copy(
+        val d = doc.copy(
             newsId = if (clearNews) "" else if (newsChanged && (title.isNotBlank() || body.isNotBlank())) "n" + System.currentTimeMillis() / 1000 else doc.newsId,
             newsTitle = if (clearNews) "" else title.trim(), newsBody = if (clearNews) "" else body.trim(), newsLink = if (clearNews) "" else link.trim(),
             latest = latest.trim(), latestUrl = url.trim(), latestNotes = notes.trim(), min = min.trim(),
         )
+        // the same announcement in Monolith Kids too, if asked
+        return if (alsoKids && !clearNews && d.hasNews) d.copy(kidsNewsId = "k" + d.newsId, kidsNewsTitle = d.newsTitle, kidsNewsBody = d.newsBody, kidsNewsLink = d.newsLink) else d
     }
     fun send(d: Doc) {
         busy = true
@@ -868,14 +938,17 @@ internal fun PublishTab() {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Card {
                 Label("Annuncio a tutti")
-                Text("Arriva come notifica sul telefono di tutti e compare una volta nell'app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Arriva come notifica sul telefono di tutti e compare una volta nell'app. Monolith Kids ha il suo annuncio, nella scheda Kids.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(title, { title = it }, label = { Text("Titolo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(body, { body = it }, label = { Text("Testo") }, minLines = 3, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(link, { link = it }, label = { Text("Link (facoltativo)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { alsoKids = !alsoKids }) {
+                    androidx.compose.material3.Checkbox(checked = alsoKids, onCheckedChange = { alsoKids = it })
+                    Text("Anche in Monolith Kids", style = MaterialTheme.typography.bodyMedium)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = !busy && (title.isNotBlank() || body.isNotBlank()), onClick = { send(draft()) }, shape = CircleShape) { Text("Pubblica l'annuncio") }
                     if (doc.newsId.isNotBlank()) OutlinedButton(enabled = !busy, onClick = { title = ""; body = ""; link = ""; send(draft(clearNews = true)) }, shape = CircleShape) { Text("Toglilo") }
@@ -913,6 +986,7 @@ internal fun PublishTab() {
                 Spacer(Modifier.height(10.dp))
                 Button(enabled = !busy, onClick = { send(draft()) }, shape = CircleShape) { Text("Pubblica gli aggiornamenti") }
             }
+            FeaturesCard()
             Card {
                 Label("Account verificati")
                 Spacer(Modifier.height(6.dp))
@@ -947,10 +1021,11 @@ internal fun PublishTab() {
                 Spacer(Modifier.height(6.dp))
                 if (doc.deleted.isEmpty()) Text("Nessuno", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 doc.deleted.forEach { (pk, why) ->
+                    // its app took it off the directory: the name comes from what the dashboard kept
                     val u = Dev.userOf(pk)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
                         Column(Modifier.weight(1f)) {
-                            Text(u?.let { "${it.emoji} ${it.name} (@${it.username})" } ?: pk.take(12) + "…", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(u?.let { "${it.emoji} ${it.name}" + if (it.username.isNotBlank()) " (@${it.username})" else " · Kids" } ?: pk.take(12) + "…", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (why.isNotBlank()) Text(why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         TextButton(enabled = !busy, onClick = { busy = true; scope.launch { val n = Dev.restoreAccount(pk); busy = false; published(ctx, n) } }) { Text("Togli") }

@@ -114,6 +114,7 @@ object Duo {
     }
 
     suspend fun onSignal(from: String, p: JSONObject) {
+        if (Graph.dev.isOff("duo")) return
         val st = _state.value
         when (p.optString("k")) {
             "hi" -> {

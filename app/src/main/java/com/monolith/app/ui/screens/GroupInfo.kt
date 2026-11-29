@@ -227,7 +227,7 @@ fun GroupInfoScreen(nav: NavHostController, gid: String) {
                         }
                     }
                     // the invite link
-                    if (canLink) item(key = "link") {
+                    if (canLink && com.monolith.app.ui.components.featureOn("invites")) item(key = "link") {
                         LinkCard(
                             link = meta.link.takeIf { it.isNotBlank() }?.let { Invites.linkFor(it) },
                             isAdmin = isAdmin, approve = meta.approve, qr = qr,
