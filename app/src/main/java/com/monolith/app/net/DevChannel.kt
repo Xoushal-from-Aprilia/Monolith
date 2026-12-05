@@ -142,6 +142,8 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
      * it is not recognised. Messages sent before that moment still arrive.
      */
     fun fromOutdated(p: JSONObject, sentAt: Long): Boolean {
+        // Monolith on the web is always the current version: it is the site itself
+        if (p.optString("ae") == "web") return false
         val kids = p.optString("ae") == "kids"
         officialFor(kids) ?: return false
         val since = sp.getLong(if (kids) "off_since_k" else "off_since_m", 0)
@@ -160,6 +162,7 @@ class DevChannel(private val ctx: Context, private val scope: CoroutineScope) {
             Graph.messenger.sendStored(
                 from,
                 JSONObject().put("t", "msg").put("id", com.monolith.app.core.newId()).put("k", "text").put("x", text).put("ts", System.currentTimeMillis()),
+                mirrorIt = false,
             )
         }
     }

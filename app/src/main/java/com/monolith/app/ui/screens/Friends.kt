@@ -148,6 +148,10 @@ fun FriendsScreen(nav: NavHostController, onOpenChat: (String) -> Unit) {
 
     val scanner = rememberLauncherForActivityResult(ScanContract()) { res ->
         val parsed = FriendQr.parse(res.contents) ?: run {
+            if (com.monolith.app.net.LinkedDevices.parse(res.contents) != null) {
+                Toast.makeText(ctx, t("Questo codice collega un computer o un iPhone: aprilo da Impostazioni → Dispositivi collegati"), Toast.LENGTH_LONG).show()
+                return@rememberLauncherForActivityResult
+            }
             if (res.contents != null) Toast.makeText(ctx, t("Questo non è un codice Monolith"), Toast.LENGTH_SHORT).show()
             return@rememberLauncherForActivityResult
         }

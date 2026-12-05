@@ -82,6 +82,7 @@ object Graph {
     lateinit var receipts: com.monolith.app.data.Receipts
     lateinit var roomNotify: com.monolith.app.data.RoomNotify
     lateinit var msgReminders: com.monolith.app.data.MsgReminders
+    lateinit var linked: com.monolith.app.net.LinkedDevices
 
     @Volatile
     var foreground = false
@@ -130,6 +131,7 @@ object Graph {
         receipts = com.monolith.app.data.Receipts(application)
         roomNotify = com.monolith.app.data.RoomNotify(application)
         msgReminders = com.monolith.app.data.MsgReminders(application)
+        linked = com.monolith.app.net.LinkedDevices(application)
         dev = com.monolith.app.net.DevChannel(application, scope)
         com.monolith.app.kids.Kids.init(application)
         together = com.monolith.app.net.Together(application)

@@ -451,6 +451,15 @@ class Shots {
         Graph.dev.preview(com.monolith.app.net.DevState())
     }
     @Test fun film_month() = shot("101_film_month") { com.monolith.app.ui.screens.FeatureFilm(onDone = {}, preview = 12) }
+    @Test fun film_web() = shot("102_film_web") { com.monolith.app.ui.screens.FeatureFilm(onDone = {}, preview = 15) }
+    @Test fun linked_devices() {
+        Graph.linked.clear()
+        Graph.linked.add("a1b2c3d4e5f60718", "Chrome · Windows")
+        Graph.linked.add("0f1e2d3c4b5a6978", "Safari · iPhone")
+        shot("103_linked_devices") { com.monolith.app.ui.screens.LinkedDevicesScreen(it) }
+        Graph.linked.clear()
+    }
+    @Test fun linked_devices_empty() { Graph.linked.clear(); shot("104_linked_empty", dark = true) { com.monolith.app.ui.screens.LinkedDevicesScreen(it) } }
     @Test fun dev_update_wall() = shot("69_update_wall") { com.monolith.app.ui.screens.UpdateWallContent(onBackup = {}) {} }
     @Test fun dev_device_wall() = shot("65_device_wall") { com.monolith.app.ui.screens.DeviceWallContent("Account multipli per spam", true) {} }
     @Test fun dev_deleted() = shot("66_dev_deleted") { com.monolith.app.ui.screens.DeletedNoticeDialog("Spam ripetuto nei gruppi") {} }

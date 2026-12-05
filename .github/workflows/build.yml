@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
     # the download site (site/) and the developer key (dev/) do not need a new APK
-    paths-ignore: [ "site/**", "dev/**" ]
+    paths-ignore: [ "site/**", "dev/**", "web/**" ]
   workflow_dispatch:
 
 permissions:

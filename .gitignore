@@ -8,3 +8,5 @@ captures/
 *.jks
 *.keystore
 release/
+node_modules/
+web/dist/

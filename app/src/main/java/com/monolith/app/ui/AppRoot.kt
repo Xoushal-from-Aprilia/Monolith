@@ -97,6 +97,7 @@ import com.monolith.app.ui.screens.CreditsScreen
 import com.monolith.app.ui.screens.EventEditorScreen
 import com.monolith.app.ui.screens.FriendsScreen
 import com.monolith.app.ui.screens.JournalScreen
+import com.monolith.app.ui.screens.LinkedDevicesScreen
 import com.monolith.app.ui.screens.SoundsScreen
 import com.monolith.app.ui.screens.SearchScreen
 import com.monolith.app.ui.screens.ShardScreen
@@ -442,6 +443,7 @@ private fun MainNav() {
                 }
                 composable("journal") { JournalScreen(nav) }
                 composable("credits") { CreditsScreen(nav) }
+                composable("devices") { LinkedDevicesScreen(nav) }
                 composable("sounds") { SoundsScreen(nav) }
                 composable(
                     "permissions?first={first}",

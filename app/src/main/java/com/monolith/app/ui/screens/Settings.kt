@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.foundation.shape.RoundedCornerShape
 
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Devices
 
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 
@@ -306,6 +307,13 @@ fun SettingsScreen(nav: NavHostController) {
             }
 
             SectionLabel(t("Connessione"), Modifier.padding(top = 20.dp))
+            if (!kid && !kidsEd) {
+                val linkedN = Graph.linked.all.collectAsState().value.size
+                SettingRow(
+                    Icons.Rounded.Devices, t("Dispositivi collegati"),
+                    if (linkedN == 0) t("Monolith anche sul computer e su iPhone") else if (linkedN == 1) t("1 dispositivo") else t("{0} dispositivi", linkedN),
+                ) { nav.navigate("devices") }
+            }
             if (!kid) SettingSwitch(Icons.Rounded.Wifi, t("Sempre attivo"), t("Ricevi messaggi e chiamate anche ad app chiusa"), alwaysOnline) {
                 alwaysOnline = it
                 Graph.prefs.alwaysOnline = it
@@ -462,6 +470,15 @@ internal fun SettingSwitch(icon: ImageVector, title: String, subtitle: String, c
 private class Release(val version: String, val date: String, val notes: List<String>)
 
 private val JOURNAL = listOf(
+    Release(
+        "2.11.0", "2026-12-05",
+        listOf(
+            "Monolith anche sul computer e su iPhone: apri monolith.support/app.html. Da Impostazioni → Dispositivi collegati inquadri il codice che compare sullo schermo e computer e telefono restano in pari",
+            "Su iPhone puoi anche creare un account direttamente dal sito, o rientrare con il codice di recupero; aggiungilo alla schermata Home e si apre come un'app",
+            "Sul computer ci sono le chat e i gruppi con foto, vocali, file, video, sondaggi, risposte, reazioni, thread e messaggi effimeri. Le notifiche arrivano finché la pagina è aperta",
+            "Puoi scollegare un dispositivo quando vuoi: esce dall'account e cancella le chat che aveva salvato",
+        ),
+    ),
     Release(
         "2.10.0", "2026-11-29",
         listOf(

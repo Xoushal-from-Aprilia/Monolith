@@ -194,8 +194,215 @@ class Messenger(
         return ev
     }
 
-    suspend fun sendStored(to: String, payload: JSONObject, ttl: Long = TTL_MESSAGE, msgId: String? = null): NostrEvent? =
-        withContext(Dispatchers.Default) { publishWrapped(to, payload, false, ttl, msgId) }
+    /** [mirrorIt]: also a copy for my other devices (Monolith on the web), when there are any */
+    suspend fun sendStored(to: String, payload: JSONObject, ttl: Long = TTL_MESSAGE, msgId: String? = null, mirrorIt: Boolean = true, mirrorExtra: JSONObject? = null): NostrEvent? =
+        withContext(Dispatchers.Default) {
+            val ev = publishWrapped(to, payload, false, ttl, msgId)
+            if (mirrorIt && to != me()?.pub) mirror(to, payload, ttl, mirrorExtra)
+            ev
+        }
+
+    // ================================================================== my other devices (Monolith on the web)
+
+    private val mirrorTypes = setOf("msg", "chunk", "react", "edit", "del", "vote", "pin", "ttl", "ack", "freq", "facc", "frem", "grp", "gleave", "prof", "status", "once")
+    private val mirrored = object : LinkedHashMap<String, Long>(256, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?) = size > 400
+    }
+
+    /** the same payload, once, to my own account: my other devices apply it as sent by me */
+    private fun mirror(to: String, payload: JSONObject, ttl: Long, extra: JSONObject? = null) {
+        if (!Graph.linked.mirror) return
+        val k = me() ?: return
+        val t0 = payload.optString("t")
+        if (t0 !in mirrorTypes) return
+        if (t0 == "ack" && payload.optInt("s") != MsgStatus.READ) return
+        val p = JSONObject(payload.toString()).apply { remove("av"); remove("ae") }
+        val body = p.toString()
+        val key = (if (t0 == "prof" || t0 == "status") t0 else if (p.has("g")) "g" else to) + "|" + body.length + ":" + body.hashCode()
+        synchronized(mirrored) {
+            if (now() - (mirrored[key] ?: 0L) < 120_000L) return
+            mirrored[key] = now()
+        }
+        val box = JSONObject().put("t", "mine").put("dv", Graph.linked.myId).put("to", to).put("p", p)
+        extra?.keys()?.forEach { box.put(it, extra.get(it)) }
+        publishWrapped(k.pub, box, false, ttl)
+    }
+
+    /** a piece of a photo or file that came straight from a friend's phone: my other devices get it too */
+    private fun forwardToMine(from: String, p: JSONObject) {
+        if (!Graph.linked.mirror) return
+        val k = me() ?: return
+        val box = JSONObject().put("t", "mine").put("dv", Graph.linked.myId).put("fr", from).put("p", JSONObject(p.toString()).apply { remove("av"); remove("ae") })
+        publishWrapped(k.pub, box, false, TTL_CHUNK)
+    }
+
+    /** a new device scanned its code here: it gets the account (key, friends, groups, recent chats) */
+    suspend fun linkDevice(oneTimeKey: String, name: String) {
+        Graph.linked.add(oneTimeKey.take(16), name)
+        Graph.linked.sendState(oneTimeKey, withKey = true)
+    }
+
+    /** the device logs out and wipes what it kept */
+    suspend fun unlinkDevice(id: String) {
+        val k = me() ?: return
+        Graph.linked.remove(id)
+        withContext(Dispatchers.Default) {
+            publishWrapped(k.pub, JSONObject().put("t", "mine").put("dv", Graph.linked.myId).put("k", "logout").put("d", id), false, 30L * 86400)
+        }
+    }
+
+    /** something I did on another device of mine */
+    private suspend fun handleSelf(p: JSONObject, sentAt: Long) {
+        if (p.optString("t") != "mine") return
+        val linked = Graph.linked
+        val dv = p.optString("dv")
+        if (dv == linked.myId) return
+        val k = me() ?: return
+        when (p.optString("k")) {
+            "" -> Unit
+            "hello" -> return linked.seen(dv, p.optString("n"))
+            "bye" -> return linked.remove(dv)
+            "need" -> {
+                linked.seen(dv, p.optString("n"))
+                if (linked.mayAnswerNeed()) linked.sendState(k.pub, withKey = false)
+                return
+            }
+            else -> return
+        }
+        // a device that never said hello (the message got lost): it is there all the same
+        if (dv.isNotBlank() && linked.all.value.none { it.id == dv }) linked.seen(dv, "Web")
+        val q = p.optJSONObject("p") ?: return
+        val to = p.optString("to")
+        val g = q.optString("g")
+        suspend fun convOf(): String? = if (g.isNotBlank()) (if (db.groups().get(g) != null) "g:$g" else null) else if (Hex.isHex64(to)) to else null
+        when (q.optString("t")) {
+            "msg" -> {
+                val conv = convOf() ?: return
+                val id = q.optString("id").ifBlank { return }
+                val ex = q.optJSONObject("ex")
+                val ts = minOf(q.optLong("ts", sentAt), now())
+                val exp = q.optLong("exp", 0)
+                val n = ex?.optInt("n") ?: 0
+                val m = Message(
+                    id, conv, k.pub, true, ts, q.optString("k", "text"), text = q.optString("x"), extra = ex?.toString(),
+                    status = MsgStatus.SENT, progress = if (n > 0) 0f else 1f, expiresAt = if (exp > 0) ts + exp * 1000 else 0,
+                )
+                if (db.messages().insert(m) == -1L) return
+                if (n > 0) tryAssemble(id)
+            }
+            "chunk" -> onChunk(k.pub, q, mineTo = to)
+            "react" -> {
+                val m = db.messages().get(q.optString("id")) ?: return
+                val e = q.optString("e")
+                if (e.isBlank()) db.social().unreact(m.id, k.pub) else db.social().react(Reaction(m.id, k.pub, m.convId, e, now()))
+            }
+            "edit" -> {
+                val m = db.messages().get(q.optString("id")) ?: return
+                if (m.sender == k.pub && m.kind != "deleted") db.messages().edit(m.id, q.optString("x"))
+            }
+            "del" -> {
+                val m = db.messages().get(q.optString("id")) ?: return
+                m.mediaPath?.let { runCatching { File(it).delete() } }
+                db.messages().markDeleted(m.id)
+            }
+            "vote" -> {
+                val m = db.messages().get(q.optString("id")) ?: return
+                if (m.kind != "poll") return
+                val opts = (q.optJSONArray("o") ?: JSONArray()).let { a -> (0 until a.length()).map { a.optInt(it) } }
+                db.social().vote(Vote(m.id, k.pub, m.convId, opts.joinToString(","), now()))
+            }
+            "pin" -> convOf()?.let { Graph.pins.set(it, q.optString("id").ifBlank { null }) }
+            "ttl" -> {
+                val conv = convOf() ?: return
+                val sec = q.optLong("s").coerceAtLeast(0)
+                val cur = db.social().settingNow(conv) ?: ConvSetting(conv)
+                db.social().saveSetting(cur.copy(ttlSec = sec))
+                db.messages().insert(Message(newId(), conv, k.pub, true, now(), "system", text = ttlSystemText(t("Tu"), sec), status = MsgStatus.READ))
+            }
+            "ack" -> {
+                // I read these on another device
+                if (q.optInt("s") != MsgStatus.READ) return
+                val ids = q.optJSONArray("ids") ?: return
+                val convs = HashSet<String>()
+                for (i in 0 until ids.length()) {
+                    val m = db.messages().get(ids.optString(i)) ?: continue
+                    if (m.outgoing) continue
+                    db.messages().raiseStatus(m.id, MsgStatus.READ)
+                    convs.add(m.convId)
+                }
+                convs.forEach { Graph.notifier.cancelConversation(it); Graph.mentions.clear(it) }
+            }
+            "once" -> {
+                val m = db.messages().get(q.optString("id")) ?: return
+                if (m.outgoing) return
+                m.mediaPath?.let { runCatching { File(it).delete() } }
+                db.messages().clearMedia(m.id)
+                val ex = runCatching { JSONObject(m.extra ?: "{}") }.getOrDefault(JSONObject())
+                db.messages().setExtra(m.id, ex.put("ob", (ex.optJSONArray("ob") ?: JSONArray()).put(k.pub)).toString())
+            }
+            "freq" -> {
+                if (!Hex.isHex64(to)) return
+                val f = db.friends().get(to)
+                when (f?.status) {
+                    FriendStatus.FRIEND -> Unit
+                    FriendStatus.INCOMING -> {
+                        db.friends().upsert(f.copy(status = FriendStatus.FRIEND))
+                        Graph.notifier.cancelFriendRequest(to)
+                    }
+                    else -> p.optJSONObject("tp")?.let { Profile.fromJson(it) }?.let { prof ->
+                        db.friends().upsert(Friend(to, prof.username, prof.displayName, prof.emoji, prof.bio, FriendStatus.OUTGOING, now(), verified = f?.verified ?: false))
+                    }
+                }
+            }
+            "facc" -> {
+                if (!Hex.isHex64(to)) return
+                val f = db.friends().get(to)
+                if (f != null) db.friends().upsert(f.copy(status = FriendStatus.FRIEND))
+                else p.optJSONObject("tp")?.let { Profile.fromJson(it) }?.let { prof ->
+                    db.friends().upsert(Friend(to, prof.username, prof.displayName, prof.emoji, prof.bio, FriendStatus.FRIEND, now()))
+                }
+                Graph.notifier.cancelFriendRequest(to)
+            }
+            "frem" -> if (Hex.isHex64(to)) db.friends().delete(to)
+            "grp" -> onMyGroup(q)
+            "gleave" -> if (g.isNotBlank() && db.groups().get(g) != null) {
+                db.groups().delete(g)
+                Graph.groupMeta.remove(g)
+                db.messages().clear("g:$g")
+            }
+            "prof" -> {
+                val prof = Profile.fromJson(q)
+                if (Profile.isValidUsername(prof.username)) identity.updateProfile(prof)
+            }
+            "status" -> {
+                val u = q.optLong("u")
+                Graph.statuses.setMine(if (u > now()) com.monolith.app.data.Status(q.optString("e").take(8), q.optString("x").take(80), u) else null)
+            }
+        }
+    }
+
+    /** a group as I made or changed it on another device */
+    private suspend fun onMyGroup(q: JSONObject) {
+        val gid = q.optString("g").ifBlank { return }
+        val k = me() ?: return
+        val existing = db.groups().get(gid)
+        val members = (q.optJSONArray("m") ?: JSONArray()).strings().filter { Hex.isHex64(it) }.distinct()
+        if (k.pub !in members) {
+            if (existing != null) {
+                db.groups().delete(gid)
+                Graph.groupMeta.remove(gid)
+                if (q.optBoolean("del")) db.messages().clear("g:$gid")
+            }
+            return
+        }
+        learnPeople(members, q.optJSONObject("mp"))
+        val creator = q.optString("cr").takeIf { Hex.isHex64(it) && it in members } ?: existing?.admin ?: k.pub
+        db.groups().upsert(
+            Group(gid, q.optString("name", t("Gruppo")).take(60), q.optString("e", "💬").take(8), members.joinToString(","), existing?.admin ?: creator, existing?.createdAt ?: now())
+        )
+        q.optJSONObject("meta")?.let { GroupMeta.fromJson(gid, it) }?.let { if (it.updatedAt >= Graph.groupMeta.get(gid).updatedAt) Graph.groupMeta.put(it) }
+        if (existing == null) mine("g:$gid", t("Hai creato il gruppo"))
+    }
 
     suspend fun sendLive(to: String, payload: JSONObject) {
         withContext(Dispatchers.Default) { publishWrapped(to, payload, true, TTL_LIVE) }
@@ -210,7 +417,6 @@ class Messenger(
         val k = me() ?: return
         if (ev.kind != Envelope.KIND_WRAP && ev.kind != Envelope.KIND_EPHEMERAL) return
         val inner = withContext(Dispatchers.Default) { Envelope.unwrap(k, ev) } ?: return
-        if (inner.from == k.pub) return
         val fresh = synchronized(liveSeen) { liveSeen.put(inner.id, true) == null }
         if (!fresh) return
         if (ev.kind == Envelope.KIND_WRAP) {
@@ -219,6 +425,8 @@ class Messenger(
         } else if (nowSec() - inner.createdAt > 90) {
             return
         }
+        // from myself: Monolith on the web (or another device of mine)
+        if (inner.from == k.pub) return handleSelf(inner.payload, inner.createdAt * 1000)
         handlePayload(inner.from, inner.payload, inner.createdAt * 1000, viaRtc = false)
     }
 
@@ -252,7 +460,10 @@ class Messenger(
             "frem" -> if (friend != null && friend.status != FriendStatus.KNOWN) db.friends().delete(from)
             "prof" -> if (friend != null) onProfile(friend, p)
             "msg" -> onMessage(from, p, sentAt, friend)
-            "chunk" -> onChunk(from, p)
+            "chunk" -> {
+                onChunk(from, p)
+                if (viaRtc) forwardToMine(from, p)
+            }
             "ack" -> onAck(from, p)
             "react" -> onReact(from, p, friend)
             "pin" -> onPin(from, p, friend)
@@ -516,10 +727,15 @@ class Messenger(
         else -> m.text
     }
 
-    private suspend fun onChunk(from: String, p: JSONObject) {
+    /** [mineTo]: a piece of something I sent to [mineTo] from another device of mine */
+    private suspend fun onChunk(from: String, p: JSONObject, mineTo: String? = null) {
         val id = p.optString("id").ifBlank { return }
         val g = p.optString("g")
-        if (g.isNotBlank()) {
+        if (mineTo != null) {
+            if (g.isNotBlank()) {
+                if (db.groups().get(g) == null) return
+            } else if (db.friends().get(mineTo)?.status != FriendStatus.FRIEND) return
+        } else if (g.isNotBlank()) {
             if (!inGroup(g, from)) return
         } else {
             if (db.friends().get(from)?.status != FriendStatus.FRIEND) return
@@ -592,7 +808,8 @@ class Messenger(
 
     private suspend fun tryAssemble(id: String) = assembleLock.withLock {
         val msg = db.messages().get(id) ?: return@withLock
-        if (msg.outgoing || (msg.progress >= 1f && msg.mediaPath != null)) return@withLock
+        // my own messages have their file already, unless I sent them from another device
+        if (msg.mediaPath != null && (msg.outgoing || msg.progress >= 1f)) return@withLock
         val n = runCatching { JSONObject(msg.extra ?: "{}").optInt("n") }.getOrDefault(0)
         if (n <= 0) return@withLock
         val count = db.misc().chunkCount(id)
@@ -1106,13 +1323,13 @@ class Messenger(
         db.friends().upsert(
             Friend(u.pubkey, u.profile.username, u.profile.displayName, u.profile.emoji, u.profile.bio, FriendStatus.OUTGOING, now(), verified = verified)
         )
-        sendStored(u.pubkey, profilePayload("freq"))
+        sendStored(u.pubkey, profilePayload("freq"), mirrorExtra = JSONObject().put("tp", u.profile.toJson()))
     }
 
     suspend fun acceptFriend(pk: String) {
         val f = db.friends().get(pk) ?: return
         db.friends().upsert(f.copy(status = FriendStatus.FRIEND))
-        sendStored(pk, profilePayload("facc"))
+        sendStored(pk, profilePayload("facc"), mirrorExtra = JSONObject().put("tp", Profile(f.username, f.displayName, f.emoji, f.bio).toJson()))
         Graph.notifier.cancelFriendRequest(pk)
     }
 
@@ -1600,7 +1817,7 @@ class Messenger(
                 if (!Graph.rtc.send(to, payload)) {
                     sendStored(to, payload, TTL_CHUNK)
                     delay(150)
-                }
+                } else withContext(Dispatchers.Default) { mirror(to, payload, TTL_CHUNK) }
             }
             db.messages().progress(m.id, (i + 1f) / n, null)
         }

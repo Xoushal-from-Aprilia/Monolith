@@ -98,6 +98,7 @@ private val FILM = listOf(
     Scene("Gruppi" /*i18n*/, "Il mese del gruppo" /*i18n*/, listOf("Foto, chi ha scritto di più e il giorno più vivo" /*i18n*/, "Il primo del mese, per ogni gruppo" /*i18n*/), "month"),
     Scene("Schermo unito" /*i18n*/, "Due telefoni, uno schermo" /*i18n*/, listOf("Una foto su tutti e due gli schermi" /*i18n*/, "Lancia una foto da un telefono all'altro" /*i18n*/), "duo"),
     Scene("Concerto" /*i18n*/, "Ogni telefono suona una parte" /*i18n*/, listOf("Melodia, accordi, basso e ritmo" /*i18n*/, "Un'onda di luce da un telefono all'altro" /*i18n*/), "concert"),
+    Scene("Computer e iPhone" /*i18n*/, "Monolith ovunque" /*i18n*/, listOf("Dal sito, sul computer e su iPhone" /*i18n*/, "Collega il telefono con un codice QR" /*i18n*/, "Sempre in pari, come un solo Monolith" /*i18n*/), "web"),
     Scene("Insieme" /*i18n*/, "Spese, album, abitudini" /*i18n*/, listOf("Chi deve quanto, in un tocco" /*i18n*/, "Le foto di tutti in un posto" /*i18n*/, "Abitudini da tenere insieme" /*i18n*/), "together"),
     Scene("Sicurezza" /*i18n*/, "Al sicuro, sempre" /*i18n*/, listOf("Tasto SOS con scheda medica" /*i18n*/, "Screenshot bloccati, account molesti fermati" /*i18n*/, "Backup cifrato di tutto, anche automatico" /*i18n*/), "safe"),
     Scene("Il tuo telefono" /*i18n*/, "Si muove con te" /*i18n*/, listOf("Batti cinque per aggiungere amici" /*i18n*/, "Vocali all'orecchio" /*i18n*/, "Sfondo animato e widget" /*i18n*/, "Una piccola vibrazione a ogni tocco" /*i18n*/), "phone"),
@@ -402,6 +403,49 @@ private fun SceneArt(art: String, ink: Color, bg: Color, p: Float, clock: Float)
                         drawCircle(ink.copy(alpha = a), w * 0.014f, Offset(nx, ny))
                         drawLine(ink.copy(alpha = a), Offset(nx + w * 0.013f, ny), Offset(nx + w * 0.013f, ny - h * 0.06f), 3f, StrokeCap.Round)
                     }
+                }
+            }
+            "web" -> {
+                // a computer and a phone: the same messages appear on both, one after the other
+                val lw = w * 0.58f
+                val lh = h * 0.36f
+                val lx = w * 0.08f
+                val ly = h * 0.2f
+                val sl = stage(p, 0f, 0.25f)
+                drawRoundRect(ink.copy(alpha = 0.9f * sl), Offset(lx, ly + (1 - sl) * h * 0.1f), Size(lw, lh), CornerRadius(w * 0.025f), style = Stroke(4f))
+                drawRoundRect(ink.copy(alpha = 0.9f * sl), Offset(lx - w * 0.04f, ly + lh + h * 0.015f + (1 - sl) * h * 0.1f), Size(lw + w * 0.08f, h * 0.02f), CornerRadius(6f))
+                val pw = w * 0.2f
+                val ph = h * 0.34f
+                val px = lx + lw + w * 0.06f
+                val py = ly + lh - ph + h * 0.05f
+                val sp = stage(p, 0.1f, 0.35f)
+                drawRoundRect(ink.copy(alpha = 0.9f * sp), Offset(px, py + (1 - sp) * h * 0.1f), Size(pw, ph), CornerRadius(w * 0.03f), style = Stroke(4f))
+                // the QR that links them, then the bubbles
+                val q = stage(p, 0.2f, 0.35f) * (1 - stage(p, 0.42f, 0.5f))
+                if (q > 0f) {
+                    val c = lh * 0.42f
+                    val qx = lx + lw / 2 - c / 2
+                    val qy = ly + lh / 2 - c / 2
+                    val rnd = java.util.Random(5)
+                    val cells = 7
+                    for (i in 0 until cells) for (j in 0 until cells) {
+                        val corner = (i < 2 && j < 2) || (i > 4 && j < 2) || (i < 2 && j > 4)
+                        if (corner || rnd.nextBoolean()) drawRect(ink.copy(alpha = q), Offset(qx + i * c / cells, qy + j * c / cells), Size(c / cells, c / cells))
+                    }
+                }
+                for (k in 0 until 4) {
+                    val s = stage(p, 0.5f + k * 0.09f, 0.6f + k * 0.09f)
+                    if (s <= 0f) continue
+                    val mineSide = k % 2 == 1
+                    val a = ink.copy(alpha = if (mineSide) s else 0.45f * s)
+                    // on the computer
+                    val bw = lw * (0.3f + 0.08f * (k % 3))
+                    val bx = if (mineSide) lx + lw - bw - lw * 0.06f else lx + lw * 0.06f
+                    drawRoundRect(a, Offset(bx, ly + lh * 0.12f + k * lh * 0.2f), Size(bw * s, lh * 0.13f), CornerRadius(lh * 0.065f))
+                    // on the phone, smaller
+                    val cw = pw * (0.45f + 0.1f * (k % 3))
+                    val cx = if (mineSide) px + pw - cw - pw * 0.1f else px + pw * 0.1f
+                    drawRoundRect(a, Offset(cx, py + ph * 0.12f + k * ph * 0.19f), Size(cw * s, ph * 0.12f), CornerRadius(ph * 0.06f))
                 }
             }
             "month" -> {
