@@ -12,6 +12,8 @@ const MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "l
 const dateIt = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
 const mb = (b) => (b / 1048576).toLocaleString("it-IT", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " MB";
 const latest = versions[0];
+/** Monolith on the web: one page on the site */
+const WEB_URL = "https://monolith.support/app.html";
 const kidsLatest = kidsVersions[0];
 // the two apps of the site: Monolith for everybody, Monolith Kids for children followed by a parent
 const APPS = {
@@ -35,6 +37,7 @@ const SCENES = [
   { id: "mese", art: "month", kicker: "Gruppi", title: "Il mese del gruppo", lines: ["Foto, chi ha scritto di più e il giorno più vivo", "Il primo del mese, per ogni gruppo"] },
   { id: "schermo", art: "duo", kicker: "Schermo unito", title: "Due telefoni, uno schermo", lines: ["Una foto su tutti e due gli schermi", "Lancia una foto da un telefono all'altro"] },
   { id: "concerto", art: "concert", kicker: "Concerto", title: "Ogni telefono suona una parte", lines: ["Melodia, accordi, basso e ritmo", "Un'onda di luce da un telefono all'altro"] },
+  { id: "web", art: "web", kicker: "Computer e iPhone", title: "Monolith ovunque", lines: ["Dal sito, sul computer e su iPhone", "Collega il telefono con un codice QR", "Sempre in pari, come un solo Monolith"], cta: "web" },
   { id: "insieme", art: "together", kicker: "Insieme", title: "Spese, album, abitudini", lines: ["Chi deve quanto, in un tocco", "Le foto di tutti in un posto", "Abitudini da tenere insieme"] },
   { id: "sicurezza", art: "safe", kicker: "Sicurezza", title: "Al sicuro, sempre", lines: ["Tasto SOS con scheda medica", "Screenshot bloccati, account molesti fermati", "Backup cifrato di tutto, anche automatico"] },
   { id: "telefono", art: "phone", kicker: "Il tuo telefono", title: "Si muove con te", lines: ["Batti cinque per aggiungere amici", "Vocali all'orecchio", "Sfondo animato e widget", "Una piccola vibrazione a ogni tocco"] },
@@ -49,6 +52,15 @@ const SCENES = [
       "Apri Monolith e crea il tuo profilo",
     ],
     note: "Monolith Kids si installa allo stesso modo, sul telefono del genitore e su quello del bambino.",
+  },
+  {
+    id: "usa-web", art: "web", kicker: "Computer e iPhone", title: "Monolith sul web", steps: [
+      "Sul computer o sull'iPhone apri monolith.support/app.html",
+      "Hai Monolith su Android? Scegli «Collega il telefono» e, sul telefono, Impostazioni → Dispositivi collegati: inquadra il codice",
+      "Niente Android? Scegli «Crea un account», o rientra con il codice di recupero",
+      "Su iPhone tocca Condividi e poi «Aggiungi alla schermata Home»: si apre come un'app",
+    ],
+    note: "Sul web ci sono chat e gruppi con foto, vocali, file, video, sondaggi e reazioni; le notifiche arrivano finché la pagina è aperta. Storie, Shard, agenda, mappa e chiamate arrivano nei prossimi aggiornamenti. Monolith Kids resta solo su Android.",
   },
   {
     id: "collega", art: "kidspair", kicker: "Monolith Kids", title: "Collegare un bambino", steps: [
@@ -223,8 +235,15 @@ function Scene({ s, index }) {
         {s.note && <p className="note rv" style={delay(380 + s.steps.length * 260)}>{s.note}</p>}
         {s.cta && (
           <div className="rv" style={delay(s.cta === "hero" ? 640 : 700)}>
-            <Download big={s.cta === "end"} app={s.cta === "kids" ? "kids" : "monolith"} />
-            {s.cta === "hero" && <a className="news" href="#kids">Novità: <b>Monolith Kids</b>, l'app per i bambini</a>}
+            {s.cta === "web" ? (
+              <div className="cta">
+                <a className="btn" href={WEB_URL} rel="noopener">Apri Monolith sul web</a>
+              </div>
+            ) : (
+              <Download big={s.cta === "end"} app={s.cta === "kids" ? "kids" : "monolith"} />
+            )}
+            {s.cta === "hero" && <a className="news" href="#web">Novità: <b>Monolith sul computer e su iPhone</b></a>}
+            {s.cta === "web" && <a className="news" href="#usa-web">Come si usa sul computer e su iPhone</a>}
             {s.cta === "kids" && <a className="news" href="#collega">Come si collega un bambino</a>}
             {s.cta === "end" && (
               <div className="qr-row">
@@ -317,10 +336,12 @@ function VersionRow({ v, app = "monolith" }) {
 }
 
 const FAQ = [
-  ["Su quali telefoni funziona?", "Android 8.0 o più recente. Su iPhone non c'è."],
+  ["Su quali telefoni funziona?", "L'app si installa su Android 8.0 o più recente. Su iPhone e sul computer c'è Monolith sul web: apri monolith.support/app.html."],
+  ["Come uso Monolith sul computer?", "Apri monolith.support/app.html e scegli «Collega il telefono»; sul telefono vai in Impostazioni → Dispositivi collegati e inquadra il codice. Da lì computer e telefono restano in pari. Per scollegarlo, torna nella stessa schermata del telefono."],
+  ["Posso usare Monolith solo su iPhone?", "Sì: apri monolith.support/app.html in Safari, scegli «Crea un account» e aggiungi la pagina alla schermata Home. Salva il codice di recupero che ti mostra: serve per rientrare."],
   ["Come entro in un gruppo con un link?", "Tocca il link che ti hanno mandato e scegli «Apri in Monolith»: vedi il nome del gruppo e chi lo gestisce, poi entri o chiedi di entrare. Funziona anche incollando il link in Chat → Nuova chat → Entra con un link."],
   ["Perché la mia app dice «Aggiorna Monolith»?", "Funziona solo l'ultima versione ufficiale, quella di questa pagina. Le versioni vecchie si fermano e i loro messaggi non arrivano più: scarica la nuova, fai un backup e installala."],
-  ["Che differenza c'è tra Monolith e Monolith Kids?", "Sono due app diverse. Monolith è per tutti. Monolith Kids è per i bambini: si installa sul telefono del bambino e su quello del genitore, che segue l'account e decide cosa può fare."],
+  ["Che differenza c'è tra Monolith e Monolith Kids?", "Sono due app diverse. Monolith è per tutti, anche sul web. Monolith Kids è per i bambini e c'è solo su Android: si installa sul telefono del bambino e su quello del genitore, che segue l'account e decide cosa può fare."],
   ["Con chi può parlare un bambino su Monolith Kids?", "Solo con le persone che il genitore approva: amici con Monolith o altri bambini con Monolith Kids. Il suo account non compare nelle ricerche."],
   ["Perché non è sul Play Store?", "Si scarica solo da qui. Per questo Android chiede il permesso di installarla."],
   ["È sicura?", "Ogni APK è compilato in automatico dal codice pubblico su GitHub. Play Protect avvisa solo perché non arriva dal Play Store."],

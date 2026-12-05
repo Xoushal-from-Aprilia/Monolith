@@ -1,5 +1,18 @@
 [
  {
+  "version": "2.11.0",
+  "date": "2026-12-05",
+  "notes": [
+   "Monolith anche sul computer e su iPhone: apri monolith.support/app.html. Da Impostazioni → Dispositivi collegati inquadri il codice che compare sullo schermo e computer e telefono restano in pari",
+   "Su iPhone puoi anche creare un account direttamente dal sito, o rientrare con il codice di recupero; aggiungilo alla schermata Home e si apre come un'app",
+   "Sul computer ci sono le chat e i gruppi con foto, vocali, file, video, sondaggi, risposte, reazioni, thread e messaggi effimeri. Le notifiche arrivano finché la pagina è aperta",
+   "Puoi scollegare un dispositivo quando vuoi: esce dall'account e cancella le chat che aveva salvato"
+  ],
+  "build": 76,
+  "url": "https://github.com/Xoushal-from-Aprilia/Monolith/releases/download/build-76/Monolith-76.apk",
+  "size": 29786244
+ },
+ {
   "version": "2.10.0",
   "date": "2026-11-29",
   "notes": [

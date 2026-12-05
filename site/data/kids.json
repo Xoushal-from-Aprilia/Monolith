@@ -1,5 +1,14 @@
 [
  {
+  "version": "1.5.1",
+  "date": "2026-12-05",
+  "notes": [
+   "Riconosce i messaggi degli amici che usano Monolith sul computer o su iPhone",
+   "Piccole correzioni e stabilità"
+  ],
+  "build": 76
+ },
+ {
   "version": "1.5.0",
   "date": "2026-11-29",
   "notes": [

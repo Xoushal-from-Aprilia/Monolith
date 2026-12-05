@@ -282,6 +282,37 @@ export function drawArt(ctx, art, w, h, ink, bg, p, clock) {
       }
       break;
     }
+    case "web": {
+      // a computer and a phone: the QR that links them, then the same messages on both
+      const lw = w * 0.58, lh = h * 0.36, lx = w * 0.08, ly = h * 0.2;
+      const sl = stage(p, 0, 0.25);
+      ctx.strokeStyle = rgba(ink, 0.9 * sl); ctx.lineWidth = u(4);
+      rrect(ctx, lx, ly + (1 - sl) * h * 0.1, lw, lh, w * 0.025); ctx.stroke();
+      rrect(ctx, lx - w * 0.04, ly + lh + h * 0.015 + (1 - sl) * h * 0.1, lw + w * 0.08, h * 0.02, u(6)); ctx.fillStyle = rgba(ink, 0.9 * sl); ctx.fill();
+      const pw = w * 0.2, ph = h * 0.34, px = lx + lw + w * 0.06, py = ly + lh - ph + h * 0.05;
+      const sp = stage(p, 0.1, 0.35);
+      rrect(ctx, px, py + (1 - sp) * h * 0.1, pw, ph, w * 0.03); ctx.strokeStyle = rgba(ink, 0.9 * sp); ctx.stroke();
+      const q = stage(p, 0.2, 0.35) * (1 - stage(p, 0.42, 0.5));
+      if (q > 0) {
+        const c = lh * 0.42, qx = lx + lw / 2 - c / 2, qy = ly + lh / 2 - c / 2, cells = 7, r = seeded(5);
+        ctx.fillStyle = rgba(ink, q);
+        for (let i = 0; i < cells; i++) for (let j = 0; j < cells; j++) {
+          const corner = (i < 2 && j < 2) || (i > 4 && j < 2) || (i < 2 && j > 4);
+          if (corner || r() < 0.5) ctx.fillRect(qx + (i * c) / cells, qy + (j * c) / cells, c / cells, c / cells);
+        }
+      }
+      for (let k = 0; k < 4; k++) {
+        const s = stage(p, 0.5 + k * 0.09, 0.6 + k * 0.09);
+        if (s <= 0) continue;
+        const mine = k % 2 === 1;
+        ctx.fillStyle = rgba(ink, mine ? s : 0.45 * s);
+        const bw = lw * (0.3 + 0.08 * (k % 3)), bx = mine ? lx + lw - bw - lw * 0.06 : lx + lw * 0.06;
+        rrect(ctx, bx, ly + lh * 0.12 + k * lh * 0.2, bw * s, lh * 0.13, lh * 0.065); ctx.fill();
+        const cw = pw * (0.45 + 0.1 * (k % 3)), cx = mine ? px + pw - cw - pw * 0.1 : px + pw * 0.1;
+        rrect(ctx, cx, py + ph * 0.12 + k * ph * 0.19, cw * s, ph * 0.12, ph * 0.06); ctx.fill();
+      }
+      break;
+    }
     case "month": {
       // a month of days filling up, the liveliest one ringed, and a podium of three
       const cols = 7, rows = 5, cell = w * 0.11, gx = (w - cols * cell) / 2, gy = h * 0.1;

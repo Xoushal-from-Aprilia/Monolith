@@ -79,7 +79,7 @@ function LinkPhone({ back }) {
       <button className="icon-btn back" onClick={back} aria-label={t("Indietro")}><Icon name="back" /></button>
       <h2 className="welcome-h2">{t("Collega il telefono")}</h2>
       <div className="link-grid">
-        <div className="link-qr">
+        <div className="link-qr" data-code={code}>
           {code ? <QrCode text={code} size={232} /> : <Spinner size={32} />}
           {prog && (
             <div className="link-prog">
