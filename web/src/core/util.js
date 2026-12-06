@@ -92,3 +92,6 @@ export function deviceName() {
 
 export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 export const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+
+/** the Monolith site: the page itself when the app runs inside it (#app), otherwise monolith.support */
+export const siteHref = () => (window.__monolithSite ? location.pathname + location.search : "https://monolith.support/");

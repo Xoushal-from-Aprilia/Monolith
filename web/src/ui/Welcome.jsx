@@ -4,7 +4,7 @@ import { QrCode, Spinner, EmojiPicker, Modal, copyText, useUi } from "./common.j
 import { t } from "../core/i18n.js";
 import { createAccount, recoverAccount, findProfile, startLink, recoveryCode } from "../core/account.js";
 import { parseSecret } from "../core/recovery.js";
-import { normalizeUsername, isValidUsername, isIOS, isStandalone } from "../core/util.js";
+import { normalizeUsername, isValidUsername, isIOS, isStandalone, siteHref } from "../core/util.js";
 import * as M from "../core/messenger.js";
 import { RelayPool, relayList } from "../core/relays.js";
 import { KIND_PROFILE } from "../core/envelope.js";
@@ -13,6 +13,11 @@ export function Welcome() {
   const [step, setStep] = useState("home");
   return (
     <div className="welcome">
+      {step === "home" && (
+        <a className="to-site" href={siteHref()}>
+          <Icon name="back" size={18} /> {t("Il sito di Monolith")}
+        </a>
+      )}
       <div className="welcome-card">
         {step === "home" && <Home go={setStep} />}
         {step === "link" && <LinkPhone back={() => setStep("home")} />}
@@ -58,6 +63,7 @@ function Home({ go }) {
         </button>
       </div>
       <p className="welcome-foot">{t("Tutto resta cifrato tra te e i tuoi amici. Monolith non ha server: questa pagina conserva i dati solo in questo browser.")}</p>
+      <a className="welcome-android" href={siteHref() + "#scarica"}>{t("Hai Android? Scarica l'app di Monolith")}</a>
     </>
   );
 }

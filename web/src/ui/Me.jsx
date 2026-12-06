@@ -3,7 +3,7 @@ import { Icon, Mark } from "./icons.jsx";
 import { Avatar, Row, Switch, Modal, useUi, EmojiPicker, copyText, ago } from "./common.jsx";
 import { S, useStore, setKv } from "../core/store.js";
 import { t, LANGS, getLang, setLang } from "../core/i18n.js";
-import { tagOf, isIOS, isStandalone } from "../core/util.js";
+import { tagOf, isIOS, isStandalone, siteHref } from "../core/util.js";
 import * as M from "../core/messenger.js";
 import { recoveryCode, logout } from "../core/account.js";
 import { askNotifications, notifyPermission, canNotify } from "../core/notify.js";
@@ -189,7 +189,7 @@ export function Settings() {
         <div className="about">
           <Mark size={26} />
           <span>Monolith Web {M.WEB_VERSION}</span>
-          <a href="https://monolith.support" target="_blank" rel="noopener">monolith.support</a>
+          <a href={siteHref()}>monolith.support</a>
         </div>
       </div>
     </div>

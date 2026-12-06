@@ -21,7 +21,6 @@ function initial() {
 }
 
 let lang = initial();
-document.documentElement.lang = lang;
 
 export const getLang = () => lang;
 

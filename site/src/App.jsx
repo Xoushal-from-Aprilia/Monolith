@@ -13,7 +13,7 @@ const dateIt = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `
 const mb = (b) => (b / 1048576).toLocaleString("it-IT", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " MB";
 const latest = versions[0];
 /** Monolith on the web: one page on the site */
-const WEB_URL = "https://monolith.support/app.html";
+const WEB_URL = "#app";
 const kidsLatest = kidsVersions[0];
 // the two apps of the site: Monolith for everybody, Monolith Kids for children followed by a parent
 const APPS = {
@@ -55,7 +55,7 @@ const SCENES = [
   },
   {
     id: "usa-web", art: "web", kicker: "Computer e iPhone", title: "Monolith sul web", steps: [
-      "Sul computer o sull'iPhone apri monolith.support/app.html",
+      "Sul computer o sull'iPhone apri monolith.support e tocca «Web» in alto (oppure vai su monolith.support/app.html)",
       "Hai Monolith su Android? Scegli «Collega il telefono» e, sul telefono, Impostazioni → Dispositivi collegati: inquadra il codice",
       "Niente Android? Scegli «Crea un account», o rientra con il codice di recupero",
       "Su iPhone tocca Condividi e poi «Aggiungi alla schermata Home»: si apre come un'app",
@@ -103,7 +103,7 @@ function Qr({ text, ink }) {
   );
 }
 
-function Download({ big, app = "monolith" }) {
+function Download({ big, app = "monolith", web }) {
   const a = APPS[app];
   const kids = app === "kids";
   return (
@@ -111,6 +111,7 @@ function Download({ big, app = "monolith" }) {
       {a.v.url
         ? <a className={kids ? "btn btn-kids" : "btn"} href={a.v.url} rel="noopener">Scarica {a.name} {a.v.version}</a>
         : <span className="btn btn-off">{a.name} {a.v.version} · in arrivo</span>}
+      {web && <a className="btn btn-ghost" href={WEB_URL}>Usa Monolith sul web</a>}
       <p className="meta">APK{a.v.size ? ` · ${mb(a.v.size)}` : ""} · Android 8.0 o più recente{kids ? " · un'app a parte da Monolith" : ""}</p>
     </div>
   );
@@ -240,7 +241,7 @@ function Scene({ s, index }) {
                 <a className="btn" href={WEB_URL} rel="noopener">Apri Monolith sul web</a>
               </div>
             ) : (
-              <Download big={s.cta === "end"} app={s.cta === "kids" ? "kids" : "monolith"} />
+              <Download big={s.cta === "end"} app={s.cta === "kids" ? "kids" : "monolith"} web={s.cta === "hero" || s.cta === "end"} />
             )}
             {s.cta === "hero" && <a className="news" href="#web">Novità: <b>Monolith sul computer e su iPhone</b></a>}
             {s.cta === "web" && <a className="news" href="#usa-web">Come si usa sul computer e su iPhone</a>}
@@ -302,6 +303,7 @@ function Bar() {
         <nav>
           <a href="#versioni" onClick={(e) => go(e, "versioni")}>Versioni</a>
           <a className="bar-kids" href="#kids" onClick={(e) => go(e, "kids")}>Kids</a>
+          <a className="bar-web" href={WEB_URL}>Web</a>
           <a className="bar-dl" href={latest.url} rel="noopener">Scarica</a>
         </nav>
       </div>
@@ -336,9 +338,9 @@ function VersionRow({ v, app = "monolith" }) {
 }
 
 const FAQ = [
-  ["Su quali telefoni funziona?", "L'app si installa su Android 8.0 o più recente. Su iPhone e sul computer c'è Monolith sul web: apri monolith.support/app.html."],
-  ["Come uso Monolith sul computer?", "Apri monolith.support/app.html e scegli «Collega il telefono»; sul telefono vai in Impostazioni → Dispositivi collegati e inquadra il codice. Da lì computer e telefono restano in pari. Per scollegarlo, torna nella stessa schermata del telefono."],
-  ["Posso usare Monolith solo su iPhone?", "Sì: apri monolith.support/app.html in Safari, scegli «Crea un account» e aggiungi la pagina alla schermata Home. Salva il codice di recupero che ti mostra: serve per rientrare."],
+  ["Su quali telefoni funziona?", "L'app si installa su Android 8.0 o più recente. Su iPhone e sul computer c'è Monolith sul web: tocca «Web» in alto su questo sito."],
+  ["Come uso Monolith sul computer?", "Tocca «Web» in alto su questo sito (o apri monolith.support/app.html) e scegli «Collega il telefono»; sul telefono vai in Impostazioni → Dispositivi collegati e inquadra il codice. Da lì computer e telefono restano in pari. Per scollegarlo, torna nella stessa schermata del telefono."],
+  ["Posso usare Monolith solo su iPhone?", "Sì: apri questo sito in Safari, tocca «Web» in alto, scegli «Crea un account» e aggiungi la pagina alla schermata Home. Salva il codice di recupero che ti mostra: serve per rientrare."],
   ["Come entro in un gruppo con un link?", "Tocca il link che ti hanno mandato e scegli «Apri in Monolith»: vedi il nome del gruppo e chi lo gestisce, poi entri o chiedi di entrare. Funziona anche incollando il link in Chat → Nuova chat → Entra con un link."],
   ["Perché la mia app dice «Aggiorna Monolith»?", "Funziona solo l'ultima versione ufficiale, quella di questa pagina. Le versioni vecchie si fermano e i loro messaggi non arrivano più: scarica la nuova, fai un backup e installala."],
   ["Che differenza c'è tra Monolith e Monolith Kids?", "Sono due app diverse. Monolith è per tutti, anche sul web. Monolith Kids è per i bambini e c'è solo su Android: si installa sul telefono del bambino e su quello del genitore, che segue l'account e decide cosa può fare."],

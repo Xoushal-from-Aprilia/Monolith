@@ -117,6 +117,9 @@ a { color: inherit; }
 
 /* ------------------------------------------------ welcome */
 .welcome { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(24px + var(--safe-t)) 18px calc(24px + var(--safe-b)); gap: 18px; background: var(--bg); }
+.to-site { align-self: flex-start; max-width: 520px; width: 100%; margin: 0 auto -6px; display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 14px; font-weight: 600; text-decoration: none; padding: 6px 2px; }
+.to-site:hover { color: var(--ink); }
+.welcome-android { display: inline-block; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--ink); text-underline-offset: 3px; }
 .welcome-card { position: relative; width: 100%; max-width: 520px; background: var(--bg2); border: 1px solid var(--line); border-radius: 28px; padding: 34px 28px 26px; }
 .welcome-mark { color: var(--ink); }
 .welcome-title { font-size: 34px; letter-spacing: -.02em; margin: 14px 0 4px; }
